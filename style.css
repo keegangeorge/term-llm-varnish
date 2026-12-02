@@ -3022,7 +3022,8 @@ select optgroup {
   background: color-mix(in srgb, var(--vn-accent) 14%, transparent);
   color: var(--text);
 }
-.vn-context[aria-expanded="true"] .vn-context-tip { opacity: 0; }
+.vn-context[aria-expanded="true"] .vn-context-tip,
+.vn-context[data-tip-dismissed] .vn-context-tip { opacity: 0; }
 
 /* --- context card ----------------------------------------------------- */
 
