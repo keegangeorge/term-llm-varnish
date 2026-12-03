@@ -29,7 +29,12 @@ export async function checkPaletteChats(browser) {
         const { runPaletteLiveTests } = await import('/tools/palette-live.js');
         return [...original, ...await runPaletteLiveTests(createPalette)];
       });
-      assert.equal(cases.length, 15);
+      assert.deepEqual(cases, [
+        'pointer/0', 'pointer/1', 'keyboard/0', 'keyboard/1',
+        'unicode-highlight-offsets', 'sigma-case-folding',
+        'rename', 'identity', 'input', 'attributes', 'no-churn', 'reorder',
+        'activation', 'delayed-detach', 'removal', 'dispose',
+      ]);
       assert.deepEqual(errors, []);
       results.push({ motion, cases });
     } finally {
