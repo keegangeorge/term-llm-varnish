@@ -76,14 +76,19 @@ function highlight(text, marks) {
     span.append(inMark ? el("mark", { text: buf }) : document.createTextNode(buf));
     buf = "";
   };
-  [...text].forEach((ch, i) => {
-    const m = set.has(i);
+  // Matcher marks use UTF-16 offsets (indexOf), while iteration keeps each
+  // Unicode code point intact. Advance by its code-unit length so an emoji
+  // cannot shift the highlights that follow it.
+  let offset = 0;
+  for (const ch of text) {
+    const m = set.has(offset);
     if (m !== inMark) {
       flush();
       inMark = m;
     }
     buf += ch;
-  });
+    offset += ch.length;
+  }
   flush();
   return span;
 }
@@ -310,6 +315,10 @@ export function createPalette(root, { theme, thread, toggleAgentDock }) {
     // IME confirmation and candidate navigation belong to the input method,
     // not to the command palette (including Escape to cancel composition).
     if (event.isComposing) return;
+    // Modified arrows belong to native query editing (for example Shift+ArrowDown
+    // selects text). Only plain arrows move between palette results.
+    if ((event.key === "ArrowDown" || event.key === "ArrowUp") &&
+        (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey)) return;
     if (event.key === "ArrowDown") {
       event.preventDefault();
       select((index + 1) % Math.max(1, items.length));
