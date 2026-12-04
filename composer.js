@@ -142,7 +142,8 @@ function createContextRing(root, api) {
     const fill = ring.querySelector(".vn-context-fill");
     fill.setAttribute("stroke-dashoffset", String(pct == null ? C : C * (1 - pct / 100)));
     const label = pct == null ? formatTokens(used) : `${Math.round(pct)}%`;
-    ring.querySelector(".vn-context-label").textContent = label;
+    const labelNode = ring.querySelector(".vn-context-label");
+    if (labelNode.textContent !== label) labelNode.textContent = label;
 
     const lines = [
       pct == null
@@ -155,7 +156,11 @@ function createContextRing(root, api) {
     const offerCompact = level === "critical" && (compacting || canCompact());
     compact.hidden = !offerCompact;
     if (level === "critical") lines.push(offerCompact ? "Near the limit" : "Near the limit: consider /compact");
-    ring.querySelector(".vn-context-tip").textContent = lines.join(" · ");
+    // The body observer schedules a whole-UI pass for child-list changes.
+    // Replacing identical text nodes here would keep that pass running at idle.
+    const tip = ring.querySelector(".vn-context-tip");
+    const tipText = lines.join(" · ");
+    if (tip.textContent !== tipText) tip.textContent = tipText;
     ring.setAttribute("aria-label", `Context usage: ${lines.join(", ")}`);
   }
 
