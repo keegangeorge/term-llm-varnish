@@ -24,15 +24,23 @@ function fixture(initial = { usedTokens: 12000, inputLimit: 100000 }) {
       return { '.vn-context-label': label, '.vn-context-tip': tip, '.vn-context-fill': fill }[selector];
     },
     setAttribute(name, value) { this.attributes[name] = value; },
+    getAttribute(name) { return this.attributes[name] ?? null; },
+    removeAttribute(name) { delete this.attributes[name]; },
+    before(node) { node.nextElementSibling = this; },
     remove() { this.parentElement = null; },
   };
+  const compact = { addEventListener() {}, remove() {} };
   const bar = { append(node) { node.parentElement = this; } };
-  const root = { querySelector: () => bar };
+  const root = { querySelector: (selector) => selector === '.composer .vn-composer-bar' ? bar : null };
   const api = {
     getContextUsage: () => initial,
     onContextUsageChanged(callback) { change = callback; return () => { unsubscribed = true; }; },
   };
-  const context = vm.createContext({ el: () => ring, formatTokens: String });
+  const context = vm.createContext({
+    document: { activeElement: null, body: {} },
+    el: (_tag, attributes) => attributes.class === 'vn-context' ? ring : compact,
+    formatTokens: String,
+  });
   vm.runInContext(source, context);
   const renderer = context.createContextRing(root, api);
   return { ring, label, tip, renderer, update: (usage) => change(usage), unsubscribed: () => unsubscribed };
@@ -63,7 +71,7 @@ test('critical, unknown, hidden and resumed usage keep their existing presentati
   f.update({ usedTokens: 95000, inputLimit: 100000 });
   assert.equal(f.ring.dataset.level, 'critical');
   assert.equal(f.label.textContent, '95%');
-  assert.equal(f.tip.textContent, '95000 of 100000 tokens (95%) · Near the limit: consider /compact');
+  assert.equal(f.tip.textContent, '95000 of 100000 tokens (95%) · Near the limit');
   f.update({ usedTokens: 1600 });
   assert.equal(f.ring.dataset.level, 'unknown');
   assert.equal(f.label.textContent, '1600');
