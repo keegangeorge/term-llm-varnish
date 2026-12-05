@@ -15,6 +15,33 @@ const SVG = {
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
 };
 
+const recentCards = new WeakMap();
+
+// Keep cards for unchanged native rows connected so metadata refreshes do not
+// discard keyboard focus. Sidebar titles alone do not identify rendered content.
+function syncRecentCards(list, rows) {
+  const previous = recentCards.get(list) || [];
+  const next = rows.map((source) => {
+    let entry = previous.find((item) => item.source === source);
+    if (!entry) {
+      const title = el("span", { class: "vn-recent-title" });
+      const meta = el("span", { class: "vn-recent-meta" });
+      const card = el("button", { type: "button", class: "vn-recent" }, [title, meta]);
+      card.addEventListener("click", () => source.click());
+      entry = { source, card, title, meta };
+    }
+    const title = source.querySelector(".session-title")?.textContent.trim() ?? "";
+    const meta = source.querySelector(".session-meta")?.textContent.trim() ?? "";
+    if (entry.title.textContent !== title) entry.title.textContent = title;
+    if (entry.meta.textContent !== meta) entry.meta.textContent = meta;
+    return entry;
+  });
+  if (next.length !== previous.length || next.some((entry, index) => entry !== previous[index])) {
+    list.replaceChildren(...next.map((entry) => entry.card));
+  }
+  recentCards.set(list, next);
+}
+
 const LANG_ALIASES = {
   js: "javascript", ts: "typescript", rb: "ruby", py: "python", sh: "shell",
   bash: "bash", zsh: "zsh", yml: "yaml", md: "markdown", text: "text",
@@ -360,21 +387,7 @@ export function createThread(root) {
       .filter((b) => !/^0 messages\b/.test(b.querySelector(".session-meta")?.textContent.trim() ?? ""))
       .slice(0, 4);
     const list = extras.querySelector(".vn-recents");
-    const key = rows.map((b) => b.getAttribute("title") || "").join("|");
-    if (list.dataset.key === key) return;
-    list.dataset.key = key;
-    list.replaceChildren(
-      ...rows.map((btn) => {
-        const title = btn.querySelector(".session-title")?.textContent.trim() ?? "";
-        const meta = btn.querySelector(".session-meta")?.textContent.trim() ?? "";
-        const card = el("button", { type: "button", class: "vn-recent" }, [
-          el("span", { class: "vn-recent-title", text: title }),
-          el("span", { class: "vn-recent-meta", text: meta }),
-        ]);
-        card.addEventListener("click", () => btn.click());
-        return card;
-      }),
-    );
+    syncRecentCards(list, rows);
     extras.querySelector(".vn-recents-wrap").hidden = rows.length === 0;
   }
 
