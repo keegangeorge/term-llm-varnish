@@ -3762,16 +3762,25 @@ select optgroup {
 
 .vn-pal-search .vn-kbd { margin: 0; }
 
-/* ⌘K hint inside the sidebar search field. */
-.sidebar-search-wrap { position: relative; }
+/* Reserve the shortcut's intrinsic width, including enlarged text and either
+ * platform label, instead of painting it over the native placeholder. */
+.sidebar-search-wrap:has(> .vn-search-kbd) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.sidebar-search-wrap:has(> .vn-search-kbd) .sidebar-search-input {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 2.125rem;
+}
 
 .vn-search-kbd {
-  position: absolute;
-  top: 17px;
-  right: calc(0.6rem + 7px);
-  transform: translateY(-50%);
-  height: 20px;
-  padding: 0 6px;
+  min-height: 20px;
+  padding: 0.15em 6px;
   border: 0;
   border-radius: 6px;
   background: var(--bg-accent);
