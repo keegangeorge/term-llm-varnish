@@ -380,7 +380,9 @@ export function createPalette(root, { theme, thread, toggleAgentDock }) {
   }
 
   function open() {
-    if (disposed) return;
+    // Native modal dialogs own the browser's top layer and make body siblings
+    // inert. Keep their focus instead of opening an unusable palette behind them.
+    if (disposed || document.querySelector(":modal")) return;
     const active = document.activeElement;
     // Reopening can supersede an action before its focus handoff. The old
     // input is leaving (or already removed with reduced motion), not a useful
