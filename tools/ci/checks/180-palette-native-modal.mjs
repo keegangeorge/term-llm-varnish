@@ -26,7 +26,9 @@ export async function checkPaletteNativeModal(page) {
   await input.waitFor({ state: 'visible' });
   assert(await input.evaluate(e => e === document.activeElement), 'Palette opens normally once modal closes');
   await page.keyboard.press('Escape');
-  await overlay.waitFor({ state: 'detached' });
+  // The next registered check may open another palette immediately. Wait for
+  // the departing pointer shield too, not only the active-overlay selector.
+  await page.waitForFunction(() => document.querySelectorAll('.vn-pal-overlay').length === 0);
   assert(await prompt.evaluate(e => e === document.activeElement));
   assert.equal(await prompt.inputValue(), draft, 'Composer draft is untouched');
   return { nativeModal: true, shortcutSuppressed: true, focusPreserved: true, noLatentPalette: true, normalReopen: true };
