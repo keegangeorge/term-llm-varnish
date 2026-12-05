@@ -17,7 +17,7 @@ export async function checkPaletteNativeModal(page) {
   assert.equal(await overlay.count(), 0, 'Shortcut cannot open an inert palette behind a native modal');
   assert(await dialog.evaluate(e => e.open && e.contains(document.activeElement)), 'Runtime retains focus');
   assert.equal(await page.locator('.modal:visible').count(), 0, 'Shortcut does not fall through to host Widgets');
-  await dialog.getByRole('button', { name: 'Close runtime settings', exact: true }).click();
+  await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'hidden' });
   assert.equal(await overlay.count(), 0, 'No latent palette appears after modal dismissal');
   await prompt.focus();
