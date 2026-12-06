@@ -329,11 +329,16 @@ function createThemePicker(theme, mount) {
         const stops = [...popover.querySelectorAll("button")].filter((button) =>
           !button.disabled && button.tabIndex >= 0,
         );
-        const boundary = event.shiftKey ? stops[0] : stops.at(-1);
-        if (event.target === boundary) {
-          event.preventDefault();
-          (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
+        let index = stops.indexOf(event.target);
+        // A palette preference can restore an unchecked radio (tabIndex -1).
+        // Treat that origin as its group's checked stop, not the page behind us.
+        if (index < 0) {
+          const group = event.target.closest('[role="radiogroup"]');
+          index = stops.findIndex((button) => group && button.closest('[role="radiogroup"]') === group);
         }
+        if (index < 0 || !stops.length) return;
+        event.preventDefault();
+        stops[(index + (event.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
         return;
       }
       if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;

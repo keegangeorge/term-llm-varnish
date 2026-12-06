@@ -25,6 +25,22 @@ export async function checkAppearanceTab(page) {
     assert.equal(await last.evaluate(e => e === document.activeElement), true);
     await page.keyboard.press("Tab");
     assert.equal(await first.evaluate(e => e === document.activeElement), true);
+    // A palette command can change the checked choice while restoring focus to
+    // the original, now unchecked, radio. Reverse Tab must still stay inside.
+    const origin = await first.elementHandle();
+    const previousScheme = await first.getAttribute("data-scheme");
+    const nextScheme = previousScheme === "dark" ? "light" : "dark";
+    await page.keyboard.press("Control+k");
+    const input = page.locator(".vn-pal-input");
+    await input.fill(`Appearance: ${nextScheme === "dark" ? "Dark" : "Light"}`);
+    await page.keyboard.press("Enter");
+    await page.locator(".vn-pal-overlay").waitFor({ state: "detached" });
+    assert.equal(await origin.evaluate(e => e === document.activeElement), true);
+    assert.equal(await origin.getAttribute("tabindex"), "-1");
+    await page.keyboard.press("Shift+Tab");
+    assert.equal(await last.evaluate(e => e === document.activeElement), true);
+    await picker.locator(`[data-scheme="${previousScheme}"]`).click();
+    await origin.dispose();
     await page.keyboard.press("Escape");
     await page.locator(".vn-popover").waitFor({ state: "detached" });
     assert.equal(await page.locator(".vn-theme-btn").evaluate(e => e === document.activeElement), true);
