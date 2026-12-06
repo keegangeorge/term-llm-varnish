@@ -322,6 +322,20 @@ function createThemePicker(theme, mount) {
     });
     // Arrow keys select within each radio group; Tab visits only its checked radio.
     popover.addEventListener("keydown", (event) => {
+      // The backdrop blocks the page behind this panel, so its keyboard focus
+      // must stay here too. Keep this local so a foreground palette owns Tab.
+      if (event.key === "Tab") {
+        if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+        const stops = [...popover.querySelectorAll("button")].filter((button) =>
+          !button.disabled && button.tabIndex >= 0,
+        );
+        const boundary = event.shiftKey ? stops[0] : stops.at(-1);
+        if (event.target === boundary) {
+          event.preventDefault();
+          (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
+        }
+        return;
+      }
       if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
       const group = event.target.closest('[role="radiogroup"]');
       if (!group) return;
