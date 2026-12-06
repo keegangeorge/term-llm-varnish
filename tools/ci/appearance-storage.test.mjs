@@ -26,7 +26,7 @@ function fixture(node = '') {
     nodeAccent: id => values.get(id ? `accent:${id}` : 'accent') ?? values.get('accent') ?? 'indigo',
     html: { setAttribute: (key, value) => attrs.set(key, value), removeAttribute: key => attrs.delete(key) },
     reducedMotion: { matches: true }, matchMedia: () => system, localStorage: storage,
-    document: { querySelectorAll: () => [], createElement: () => ({ name: '', content: '' }), head: { append() {} } },
+    document: { querySelectorAll: () => [], createElement: () => ({ name: '', content: '', hasAttribute() { return false; }, setAttribute() {}, getAttribute() { return ''; } }), head: { append() {} } },
     window: { addEventListener: (key, fn) => handlers.set(key, fn), removeEventListener: (key, fn) => { if (handlers.get(key) === fn) handlers.delete(key); } },
     clearTimeout() {}, setTimeout() {},
   };
