@@ -9,6 +9,7 @@ const COLOR = { done: "#22c55e", input: "#f59e0b" };
 
 export function createTabNotifier(root) {
   let wasRunning = isRunning(root);
+  let sessionPath = window.location.pathname;
   let state = null; // null | "done" | "input"
   let iconLink = null;
   let originalHref = null;
@@ -85,9 +86,13 @@ export function createTabNotifier(root) {
 
   function check() {
     const running = isRunning(root);
+    const sameSession = sessionPath === window.location.pathname;
+    sessionPath = window.location.pathname;
+    // Selecting another chat removes the old Stop button without completing it.
+    if (!sameSession) setState(null);
     if (document.hidden) {
       if (needsInput()) setState("input");
-      else if (wasRunning && !running) setState("done");
+      else if (sameSession && wasRunning && !running) setState("done");
       else if (state) applyTitle(); // the app may have rewritten the title
     }
     wasRunning = running;
