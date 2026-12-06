@@ -115,6 +115,20 @@ function createTheme() {
     notify();
   };
   systemDark.addEventListener("change", onSystem);
+  const onStorage = (event) => {
+    if (event.storageArea !== localStorage) return;
+    if (event.key !== null && ![KEYS.scheme, KEYS.accent, accentKey, KEYS.toolbar, KEYS.type].includes(event.key)) return;
+    // Read the current store, not an event value that a newer write may replace.
+    scheme = read(KEYS.scheme, "system");
+    if (!SCHEMES.some((s) => s.id === scheme)) scheme = "system";
+    accent = nodeAccent(NODE_ID);
+    toolbar = read(KEYS.toolbar, "neutral") === "accent" ? "accent" : "neutral";
+    type = read(KEYS.type, "comfortable") === "compact" ? "compact" : "comfortable";
+    html.setAttribute("data-vn-type", type);
+    apply(false);
+    notify();
+  };
+  window.addEventListener("storage", onStorage);
   apply(false);
 
   return {
@@ -163,6 +177,7 @@ function createTheme() {
     dispose() {
       listeners.clear();
       systemDark.removeEventListener("change", onSystem);
+      window.removeEventListener("storage", onStorage);
       html.removeAttribute("data-vn-scheme");
       html.removeAttribute("data-vn-accent");
       html.removeAttribute("data-vn-type");
