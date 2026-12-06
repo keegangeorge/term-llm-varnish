@@ -35,6 +35,7 @@ export async function checkAppearanceTab(page) {
     await input.fill(`Appearance: ${nextScheme === "dark" ? "Dark" : "Light"}`);
     await page.keyboard.press("Enter");
     await page.locator(".vn-pal-overlay").waitFor({ state: "detached" });
+    await page.waitForFunction(value => document.documentElement.dataset.vnScheme === value, nextScheme);
     assert.equal(await origin.evaluate(e => e === document.activeElement), true);
     assert.equal(await origin.getAttribute("tabindex"), "-1");
     await page.keyboard.press("Shift+Tab");
