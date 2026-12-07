@@ -83,13 +83,17 @@ function createContextRing(root, api) {
     compacting = true;
     compact.disabled = true;
     const draft = ta.value;
+    const selection = [ta.selectionStart, ta.selectionEnd, ta.selectionDirection];
     try {
       setPrompt(ta, "/compact");
       await nextFrame();
       const send = root.querySelector("#sendBtn");
       if (send && !send.disabled && !send.classList.contains("live")) send.click();
       await nextFrame();
-      if (ta.value !== draft) setPrompt(ta, draft);
+      if (ta.value !== draft) {
+        setPrompt(ta, draft);
+        ta.setSelectionRange(...selection);
+      }
     } finally {
       compacting = false;
       compact.disabled = false;

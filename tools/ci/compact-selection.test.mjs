@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+import vm from 'node:vm';
+
+// Exercise the real Compact handler with a minimal host. The separate browser
+// scenario covers native textarea selection and the visible button wiring.
+const source = fs.readFileSync(new URL('../../composer.js', import.meta.url), 'utf8');
+const start = source.indexOf('  async function compactNow() {');
+const end = source.indexOf('\n  // Compaction cannot start', start);
+assert(start >= 0 && end > start, 'Compact handler must be present');
+function fixture(value, selection, sendState = 'enabled') {
+  let text = value;
+  const textarea = {
+    selectionStart: selection[0], selectionEnd: selection[1], selectionDirection: selection[2],
+    get value() { return text; },
+    set value(next) {
+      if (next !== text) {
+        text = next;
+        this.selectionStart = this.selectionEnd = next.length;
+        this.selectionDirection = 'forward';
+      }
+    },
+    setSelectionRange(start, end, direction) {
+      this.selectionStart = start; this.selectionEnd = end; this.selectionDirection = direction;
+    },
+  };
+  const sent = [];
+  const send = sendState === 'missing' ? null : {
+    disabled: sendState === 'disabled',
+    classList: { contains: name => name === 'live' && sendState === 'live' },
+    click() { sent.push(textarea.value); textarea.value = ''; },
+  };
+  const compact = { disabled: false };
+  const context = vm.createContext({
+    root: { querySelector: selector => selector === '#sendBtn' ? send : textarea },
+    compact, compacting: false,
+    setPrompt: (ta, text) => { ta.value = text; },
+    nextFrame: () => Promise.resolve(), render() {},
+  });
+  vm.runInContext(source.slice(start, end), context);
+  return { textarea, sent, compact, run: () => context.compactNow() };
+}
+for (const [name, value, selection] of [
+  ['forward selection', 'alpha beta gamma', [6, 10, 'forward']],
+  ['backward selection', 'alpha beta gamma', [6, 10, 'backward']],
+  ['middle caret', 'alpha beta gamma', [6, 6, 'forward']],
+  ['start caret', 'alpha beta gamma', [0, 0, 'forward']],
+  ['end caret', 'alpha beta gamma', [16, 16, 'forward']],
+  ['empty draft', '', [0, 0, 'forward']],
+  ['command draft', '/compact', [0, 4, 'backward']],
+]) {
+  test(`Compact restores ${name} and draft`, async () => {
+    const f = fixture(value, selection);
+    await f.run();
+    assert.equal(f.textarea.value, value);
+    assert.deepEqual([f.textarea.selectionStart, f.textarea.selectionEnd, f.textarea.selectionDirection], selection);
+    assert.deepEqual(f.sent, ['/compact']);
+    assert.equal(f.compact.disabled, false);
+  });
+}
+for (const state of ['missing', 'disabled', 'live']) {
+  test(`Compact keeps draft and selection when send is ${state}`, async () => {
+    const selection = [6, 10, 'backward'];
+    const f = fixture('alpha beta gamma', selection, state);
+    await f.run();
+    assert.equal(f.textarea.value, 'alpha beta gamma');
+    assert.deepEqual([f.textarea.selectionStart, f.textarea.selectionEnd, f.textarea.selectionDirection], selection);
+    assert.deepEqual(f.sent, []);
+    assert.equal(f.compact.disabled, false);
+  });
+}
