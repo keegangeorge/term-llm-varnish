@@ -38,9 +38,9 @@ export async function checkAppearanceText(page) {
             assert(button.rect.left >= group.rect.left - 1 && button.rect.right <= group.rect.right + 1, "Every option stays inside its segment");
             assert(button.labelFits && button.label.left >= button.rect.left - 1 && button.label.right <= button.rect.right + 1, "Complete labels fit their buttons");
           }
-          const selected = group.buttons.find(button => button.selected);
-          assert(selected, "Exactly one selected option has a matching pill");
-          assert(Math.abs(selected.rect.left - group.thumb.left) <= 1 && Math.abs(selected.rect.width - group.thumb.width) <= 1, "Selected pill follows equal-width buttons");
+          const selected = group.buttons.filter(button => button.selected);
+          assert.equal(selected.length, 1, "Exactly one selected option has a matching pill");
+          assert(Math.abs(selected[0].rect.left - group.thumb.left) <= 1 && Math.abs(selected[0].rect.width - group.thumb.width) <= 1, "Selected pill follows equal-width buttons");
         }
         states.push({ scale, type, ...geometry });
       }
