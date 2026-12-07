@@ -142,14 +142,14 @@ export function createPalette(root, { theme, thread, toggleAgentDock }) {
       ["Toggle sidebar", "", () => (root.querySelector("#sidebarPanelToggleBtn") || root.querySelector("#sidebarToggleBtn") || root.querySelector("#mobileMenuBtn"))?.click()],
       ["Toggle file changes panel", "", click("#diffToggleBtn")],
       ["Focus message box", "", () => root.querySelector(".composer .prompt")?.focus()],
-      ["Change model and effort", "", click(".vn-chip-runtime")],
+      ["Change model and effort", "", click(".vn-chip-runtime"), true],
       ["Toggle agents dock", "", () => toggleAgentDock?.()],
     ];
-    for (const [title, hint, run] of actions) {
+    for (const [title, hint, run, restoreOrigin = false] of actions) {
       if (title === "Open widgets" && !root.querySelector("#widgetsOpenBtn:not(.hidden)")) continue;
       if (title === "Toggle file changes panel" && !root.querySelector("#diffToggleBtn")) continue;
       if (title === "Toggle agents dock" && !root.querySelector(".hub-agent-group")) continue;
-      out.push({ group: "Actions", icon: "action", title, hint, run });
+      out.push({ group: "Actions", icon: "action", title, hint, run, restoreOrigin });
     }
 
     // Appearance
