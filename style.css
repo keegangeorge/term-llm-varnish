@@ -1321,7 +1321,7 @@ a {
   --vn-seg-count: 3;
   position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--vn-seg-count), 1fr);
+  grid-template-columns: repeat(var(--vn-seg-count), minmax(0, 1fr));
   padding: 3px;
   gap: 2px;
   border-radius: 12px;
@@ -1362,9 +1362,10 @@ a {
 }
 
 .vn-segment button svg { width: 16px; height: 16px; }
+.vn-segment button > span { max-width: 100%; overflow-wrap: anywhere; }
 
-/* Text-size segment: "Aa" previews at two sizes. */
-.vn-segment-type button { flex-direction: row; justify-content: center; gap: 6px; padding-block: 8px; }
+/* Text-size segment: wrap enlarged glyphs and labels without changing text size. */
+.vn-segment-type button { min-width: 0; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px; padding-block: 8px; }
 .vn-type-glyph { font-weight: 600; line-height: 1; }
 .vn-type-glyph-sm { font-size: 0.75rem; }
 .vn-type-glyph-lg { font-size: 0.95rem; }
