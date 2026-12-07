@@ -141,7 +141,22 @@ export function createPalette(root, { theme, thread, toggleAgentDock }) {
       ["Open widgets", "", click("#widgetsOpenBtn")],
       ["Toggle sidebar", "", () => (root.querySelector("#sidebarPanelToggleBtn") || root.querySelector("#sidebarToggleBtn") || root.querySelector("#mobileMenuBtn"))?.click()],
       ["Toggle file changes panel", "", click("#diffToggleBtn")],
-      ["Focus message box", "", () => root.querySelector(".composer .prompt")?.focus()],
+      ["Focus message box", "", () => {
+        const focus = () => root.querySelector(".composer .prompt")?.focus();
+        if (!root.querySelector(".sidebar.open")) return focus();
+        // Close through the native control so the mobile shield and inert
+        // background are released before focusing the composer behind it.
+        root.querySelector("#sidebarCloseBtn")?.click();
+        const generation = actionGeneration;
+        handoffFrame = requestAnimationFrame(() => {
+          handoffFrame = null;
+          if (disposed || generation !== actionGeneration) return;
+          handoffFrame = requestAnimationFrame(() => {
+            handoffFrame = null;
+            if (!disposed && generation === actionGeneration) focus();
+          });
+        });
+      }],
       ["Change model and effort", "", click(".vn-chip-runtime")],
       ["Toggle agents dock", "", () => toggleAgentDock?.()],
     ];
