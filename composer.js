@@ -41,6 +41,10 @@ function createContextRing(root, api) {
     // (Compact now, Session stats). Without that card, a tap pins the tip.
     ring.addEventListener("click", openCard);
     ring.addEventListener("blur", () => ring.removeAttribute("data-pinned"));
+    ring.addEventListener("focus", resetTip);
+    ring.addEventListener("pointerenter", resetTip);
+    // Hover details must also dismiss when keyboard focus is elsewhere.
+    document.addEventListener("keydown", dismissTip);
 
     // Near the limit: one click runs the app's own /compact command.
     compact = el("button", {
@@ -58,7 +62,24 @@ function createContextRing(root, api) {
   // composer bar is up (style.css) and anchors the card above this ring.
   const headerMeter = () => root.querySelector(".main-header .context-meter");
 
+  function resetTip() {
+    ring.removeAttribute("data-tip-dismissed");
+  }
+
+  function dismissTip(event) {
+    if (event.key !== "Escape" || event.isComposing || event.defaultPrevented ||
+        !ring?.isConnected || ring.hidden || ring.hasAttribute("data-tip-dismissed") ||
+        headerMeter()?.getAttribute("aria-expanded") === "true" ||
+        !ring.matches(":hover, :focus-visible, [data-pinned]")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    ring.removeAttribute("data-pinned");
+    // Focus/hover still match after Escape; suppress until a new interaction.
+    ring.setAttribute("data-tip-dismissed", "");
+  }
+
   function openCard() {
+    resetTip();
     const meter = headerMeter();
     if (!meter || !document.documentElement.hasAttribute("data-vn-composer-bar")) {
       ring.toggleAttribute("data-pinned");
@@ -172,6 +193,7 @@ function createContextRing(root, api) {
     sync: render,
     dispose() {
       if (typeof off === "function") off();
+      document.removeEventListener("keydown", dismissTip);
       ring?.remove();
       compact?.remove();
     },
