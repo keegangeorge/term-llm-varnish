@@ -1279,7 +1279,7 @@ a {
 .vn-popover {
   position: fixed;
   z-index: 1100;
-  width: 268px;
+  width: min(16.75rem, calc(100vw - 16px));
   max-height: calc(100dvh - 16px);
   overflow-y: auto;
   overscroll-behavior: contain;
