@@ -10,6 +10,7 @@ const source = fs.readFileSync(new URL('../../composer.js', import.meta.url), 'u
 function fixture(initial = { usedTokens: 12000, inputLimit: 100000 }) {
   let change;
   let unsubscribed = false;
+  const documentListeners = new Map();
   const textNode = () => ({
     value: '', writes: 0,
     get textContent() { return this.value; },
@@ -37,13 +38,19 @@ function fixture(initial = { usedTokens: 12000, inputLimit: 100000 }) {
     onContextUsageChanged(callback) { change = callback; return () => { unsubscribed = true; }; },
   };
   const context = vm.createContext({
-    document: { activeElement: null, body: {} },
+    document: { activeElement: null, body: {},
+      addEventListener(name, listener) { documentListeners.set(name, listener); },
+      removeEventListener(name, listener) {
+        assert.equal(documentListeners.get(name), listener);
+        documentListeners.delete(name);
+      },
+    },
     el: (_tag, attributes) => attributes.class === 'vn-context' ? ring : compact,
     formatTokens: String,
   });
   vm.runInContext(source, context);
   const renderer = context.createContextRing(root, api);
-  return { ring, label, tip, renderer, update: (usage) => change(usage), unsubscribed: () => unsubscribed };
+  return { ring, label, tip, renderer, documentListeners, update: (usage) => change(usage), unsubscribed: () => unsubscribed };
 }
 
 test('unchanged context render does not replace either text node', () => {
@@ -81,5 +88,7 @@ test('critical, unknown, hidden and resumed usage keep their existing presentati
   f.update({ usedTokens: 0, inputLimit: 100000 });
   assert.equal(f.ring.hidden, false); assert.equal(f.label.textContent, '0%');
   assert.equal(f.tip.textContent, '0 of 100000 tokens (0%)');
+  assert.equal(typeof f.documentListeners.get('keydown'), 'function');
   f.renderer.dispose(); assert.equal(f.unsubscribed(), true); assert.equal(f.ring.parentElement, null);
+  assert.equal(f.documentListeners.size, 0);
 });
