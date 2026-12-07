@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 // Real palette handoff through the native mobile sidebar controls, no provider.
 export async function checkPaletteComposerSidebar(page) {
   const composer = page.locator('.composer .prompt');
-  const input = page.locator('.vn-pal-input');
+  const input = page.locator('.vn-pal-overlay:not([data-leaving]) .vn-pal-input');
   const sidebar = page.locator('#sidebar');
   const menu = page.locator('#mobileMenuBtn');
   const mobile = await menu.isVisible();
@@ -12,7 +12,7 @@ export async function checkPaletteComposerSidebar(page) {
   await composer.evaluate((element) => { element.focus(); element.setSelectionRange(6, 10, 'backward'); });
   await page.keyboard.press('Control+k');
   await input.fill('Focus message box');
-  assert.equal(await page.locator('.vn-pal-title').first().innerText(), 'Focus message box');
+  assert.equal(await page.locator('.vn-pal-overlay:not([data-leaving]) .vn-pal-title').first().innerText(), 'Focus message box');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.activeElement === document.querySelector('.composer .prompt'));
   assert.deepEqual(await composer.evaluate((element) => [element.selectionStart, element.selectionEnd, element.selectionDirection]), [6, 10, 'backward']);
@@ -23,7 +23,7 @@ export async function checkPaletteComposerSidebar(page) {
   await search.focus();
   await page.keyboard.press('Control+k');
   await input.fill('Focus message box');
-  assert.equal(await page.locator('.vn-pal-title').first().innerText(), 'Focus message box');
+  assert.equal(await page.locator('.vn-pal-overlay:not([data-leaving]) .vn-pal-title').first().innerText(), 'Focus message box');
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.activeElement === document.querySelector('.composer .prompt') && !document.querySelector('#sidebar')?.classList.contains('open'));
   assert.equal(await composer.inputValue(), draft);
