@@ -121,7 +121,7 @@ export function createPalette(root, { theme, thread, toggleAgentDock }) {
     if (immediate && !draft.trim()) {
       thread.runSlash(cmd);
     } else {
-      setComposerText(root, draft.trim() ? `${cmd} ${draft}` : `${cmd} `);
+      setComposerText(root, draft.trim() ? `${cmd} ${draft}` : `${cmd} `, { undoable: true });
     }
   }
 

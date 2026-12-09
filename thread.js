@@ -40,11 +40,25 @@ const TOOL_KINDS = [
 
 // Replace the composer's text through the app's own input handler, so its
 // state (signals, drafts, autosize) stays in sync.
-export function setComposerText(root, text, { focus = true } = {}) {
+export function setComposerText(root, text, { focus = true, undoable = false } = {}) {
   const ta = root.querySelector(".composer .prompt");
   if (!ta) return false;
-  ta.value = text;
-  ta.dispatchEvent(new Event("input", { bubbles: true }));
+  let inserted = false;
+  if (undoable && focus && typeof ta.ownerDocument.execCommand === "function") {
+    ta.focus({ preventScroll: true });
+    ta.select();
+    // insertText is the browser editing operation that retains native Undo/Redo;
+    // assigning .value or using setRangeText does not create an undo record.
+    try {
+      inserted = ta.ownerDocument.execCommand("insertText", false, text);
+    } catch {
+      // Keep command insertion usable in engines without this editing operation.
+    }
+  }
+  if (!inserted) {
+    ta.value = text;
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+  }
   if (focus) {
     ta.focus({ preventScroll: true });
     ta.setSelectionRange(text.length, text.length);
