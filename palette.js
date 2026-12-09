@@ -476,6 +476,8 @@ export function createPalette(root, { theme, thread, toggleAgentDock }) {
   // ⌘K / Ctrl+K. Capture phase so it wins over the app's ⌘K (Widgets),
   // which stays reachable as "Open widgets" in the palette.
   const onGlobalKey = (event) => {
+    // A composing shortcut belongs to the input method, not either palette.
+    if (event.isComposing) return;
     const mac = /Mac|iPhone|iPad|iPod/.test(navigator.platform);
     const mod = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
     if (mod && !event.altKey && !event.shiftKey && (event.key === "k" || event.key === "K")) {
