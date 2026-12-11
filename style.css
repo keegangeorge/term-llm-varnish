@@ -3002,7 +3002,22 @@ select optgroup {
 
 .vn-context:hover .vn-context-tip,
 .vn-context:focus-visible .vn-context-tip,
-.vn-context[data-pinned] .vn-context-tip { opacity: 1; transform: none; }
+.vn-context[data-pinned] .vn-context-tip {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* Let the pointer reach the details without crossing a dead hover gap.
+ * Only shown tips receive events, so hidden details never cover the draft. */
+.vn-context-tip::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: 10px;
+}
 
 /* The ring sits before other toolbar controls. On narrow screens, use the
  * whole toolbar as the tooltip's containing block so its text stays on screen. */
@@ -3023,7 +3038,10 @@ select optgroup {
   color: var(--text);
 }
 .vn-context[aria-expanded="true"] .vn-context-tip,
-.vn-context[data-tip-dismissed] .vn-context-tip { opacity: 0; }
+.vn-context[data-tip-dismissed] .vn-context-tip {
+  opacity: 0;
+  pointer-events: none;
+}
 
 /* --- context card ----------------------------------------------------- */
 
