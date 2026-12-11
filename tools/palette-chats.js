@@ -58,6 +58,10 @@ export async function runPaletteChatTests(createPalette) {
       ["😀 Alpha Zed", [["Alpha", "Alpha"], ["😀", "😀"], ["Zed", "Zed"], ["AZ", "AZ"], ["😀Z", "😀Z"]]],
       ["A😀B 🚀C", [["B", "B"], ["😀", "😀"], ["🚀C", "🚀C"], ["A🚀C", "A🚀C"]]],
       ["ASCII control", [["control", "control"], ["AC", "AC"]]],
+      ["İ Budget", [["budget", "Budget"], ["bdg", "Bdg"], ["i", "İ"], ["i\u0307", "İ"]]],
+      ["İ😀 Aİ Zed", [["😀", "😀"], ["Zed", "Zed"], ["AZ", "AZ"], ["iZ", "İZ"]]],
+      ["A İ", [["A", "A"], ["İ", "İ"]]],
+      ["İ ΟΣ", [["σ", "Σ"], ["οσ", "ΟΣ"]]],
     ]) {
       sidebar.querySelector(".session-title").textContent = title;
       root.querySelector("#origin").focus(); palette.open();

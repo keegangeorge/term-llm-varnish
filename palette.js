@@ -42,6 +42,20 @@ const ICON = {
 const svg = (d) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
+// Convert normalized UTF-16 match offsets back to the original title. Default
+// Unicode lowercasing can expand a character (İ -> i + combining dot); ranking
+// still uses the normalized string, but highlights must use display offsets.
+function displayMarks(text, normalized, marks) {
+  if (text.length === normalized.length) return marks;
+  const offsets = [];
+  let offset = 0;
+  for (const ch of text) {
+    for (let i = 0; i < ch.toLowerCase().length; i++) offsets.push(offset);
+    offset += ch.length;
+  }
+  return marks.map((mark) => offsets[mark]);
+}
+
 // Subsequence fuzzy match. Returns { score, marks } or null.
 function fuzzy(query, text) {
   if (!query) return { score: 0, marks: [] };
@@ -52,7 +66,7 @@ function fuzzy(query, text) {
   const direct = t.indexOf(q);
   if (direct >= 0) {
     const marks = [...Array(q.length)].map((_, i) => direct + i);
-    return { score: 1000 - direct * 2 - (t.length - q.length) * 0.1 + (direct === 0 ? 200 : 0), marks };
+    return { score: 1000 - direct * 2 - (t.length - q.length) * 0.1 + (direct === 0 ? 200 : 0), marks: displayMarks(text, t, marks) };
   }
   let ti = 0;
   const marks = [];
@@ -62,7 +76,7 @@ function fuzzy(query, text) {
     marks.push(ti++);
   }
   const spread = marks[marks.length - 1] - marks[0];
-  return { score: 500 - spread * 3 - marks[0], marks };
+  return { score: 500 - spread * 3 - marks[0], marks: displayMarks(text, t, marks) };
 }
 
 function highlight(text, marks) {
