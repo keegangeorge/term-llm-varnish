@@ -36,9 +36,11 @@ export async function checkContextHover(page) {
     // pointer would stop hovering the ring before it could reach the details.
     // Include the border-adjacent pixel: percentage offsets use the tooltip's
     // padding box, not its outer border box.
-    await page.mouse.move(trigger.x + trigger.width / 2, trigger.y - 0.5, { steps: 10 });
+    const edgePoint = [trigger.x + trigger.width / 2, Math.floor(trigger.y) - 1];
+    await page.mouse.move(...edgePoint, { steps: 10 });
     await page.waitForTimeout(350);
     assert.equal((await read()).opacity, '1', 'The bridge reaches the trigger edge');
+    assert.equal(await tip.evaluate((e, [x, y]) => document.elementFromPoint(x, y) === e, edgePoint), true, 'The outside-edge point hits the tooltip bridge, not the trigger');
     await page.mouse.move(trigger.x + trigger.width / 2, box.y + box.height + 5, { steps: 10 });
     await page.waitForTimeout(350);
     const gapState = await read();
