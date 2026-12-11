@@ -36,7 +36,9 @@ export async function checkContextHover(page) {
     // pointer would stop hovering the ring before it could reach the details.
     await page.mouse.move(trigger.x + trigger.width / 2, box.y + box.height + 5, { steps: 10 });
     await page.waitForTimeout(350);
-    assert.equal((await read()).opacity, '1', 'The hover gap is bridged');
+    const gapState = await read();
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.outerHTML.slice(0, 300), [trigger.x + trigger.width / 2, box.y + box.height + 5]);
+    assert.equal(gapState.opacity, '1', `The hover gap is bridged: ${JSON.stringify({ gapState, box, trigger, hit })}`);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 10 });
     await page.waitForTimeout(350);
     assert.deepEqual(await read(), { opacity: '1', events: 'auto', hovered: true });
