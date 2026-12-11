@@ -3016,7 +3016,8 @@ select optgroup {
   top: 100%;
   left: 0;
   width: 100%;
-  height: 10px;
+  /* Absolute offsets use the padding box: cross the bottom border as well. */
+  height: 11px;
 }
 
 /* The ring sits before other toolbar controls. On narrow screens, use the
