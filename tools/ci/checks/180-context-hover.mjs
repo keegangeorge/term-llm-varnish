@@ -10,7 +10,7 @@ export async function checkContextHover(page) {
     ring.id = 'vn-ci-context-hover';
     ring.className = 'vn-context';
     ring.type = 'button';
-    ring.style.cssText = 'position:fixed;right:40px;bottom:100px';
+    ring.style.cssText = 'position:fixed;right:40px;bottom:100px;z-index:10000';
     ring.append(document.createTextNode('50%'));
     const tip = document.createElement('span');
     tip.className = 'vn-context-tip';
