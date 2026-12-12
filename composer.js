@@ -241,6 +241,9 @@ function createUltrathink(root) {
     if (!active || !ta || !mirror) return;
     const cs = getComputedStyle(ta);
     for (const p of MIRROR_PROPS) mirror.style[p] = cs[p];
+    // unicode-bidi is not inherited. The text-containing block must preserve
+    // the textarea's per-paragraph direction, not just its outer mirror.
+    inner.style.unicodeBidi = cs.unicodeBidi;
     mirror.style.borderStyle = "solid";
     mirror.style.borderColor = "transparent";
     const borderX = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
