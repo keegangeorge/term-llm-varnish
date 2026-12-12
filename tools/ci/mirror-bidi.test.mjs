@@ -6,6 +6,8 @@ import vm from 'node:vm';
 // Exercise the real private mirror layout, not a reimplementation. Browser
 // checks separately verify bidi glyph order and native selection appearance.
 const source = fs.readFileSync(new URL('../../composer.js', import.meta.url), 'utf8');
+const ultraSource = source.match(/^const ULTRA = .*;$/m)?.[0];
+assert(ultraSource, 'the real activation expression is available');
 const mirrorSource = source.slice(source.indexOf('const MIRROR_PROPS ='), source.indexOf('export function createComposerExtras'));
 
 test('the text-containing mirror block follows non-inherited textarea bidi changes', () => {
@@ -32,7 +34,7 @@ test('the text-containing mirror block follows non-inherited textarea bidi chang
       return node;
     },
   });
-  vm.runInContext(mirrorSource + '\nthis.create = createUltrathink;', context);
+  vm.runInContext(ultraSource + '\n' + mirrorSource + '\nthis.create = createUltrathink;', context);
   const mirror = context.create({ querySelector: () => textarea });
   mirror.sync();
   assert.equal(nodes.get('vn-ultra-mirror').style.unicodeBidi, 'plaintext');
