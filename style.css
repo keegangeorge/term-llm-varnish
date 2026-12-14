@@ -2726,6 +2726,18 @@ select optgroup {
   }
 }
 
+/* Narrow mouse/trackpad windows cannot reserve room beside a wide bubble. */
+@media (width <= 767px) and (hover: hover) and (pointer: fine) {
+  .vn-user-actions {
+    position: static;
+    right: auto;
+    bottom: auto;
+    align-self: flex-end;
+    margin-top: -2px;
+    transform: none;
+  }
+}
+
 @media (hover: none), (pointer: coarse) {
   .vn-user-actions { align-self: flex-end; margin-top: -2px; }
   .vn-msg-btn { width: 34px; height: 34px; }
