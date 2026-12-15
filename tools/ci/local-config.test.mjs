@@ -66,3 +66,37 @@ test('keeps the remembered settings when the request fails', async () => {
     globalThis.fetch = original;
   }
 });
+
+for (const field of ['nodeIcons', 'nodeImages']) {
+  test(`ignores a cached null ${field} and fetches corrected settings`, async () => {
+    storage.set(KEY, JSON.stringify({ nodeAccents: { alakazam: 'purple' }, [field]: null }));
+    served = JSON.stringify({
+      nodeAccents: { alakazam: 'green' },
+      nodeIcons: { alakazam: 'cloud' },
+      nodeImages: { alakazam: 'local/a.png' },
+    });
+    const fresh = util.loadLocalConfig();
+    assert.equal(util.nodeAccent('alakazam'), 'purple');
+    assert.deepEqual(field === 'nodeIcons' ? util.NODE_ICONS : util.NODE_IMAGES, {});
+    assert.equal(await fresh, true);
+    assert.equal(util.nodeAccent('alakazam'), 'green');
+    assert.equal(util.NODE_ICONS.alakazam, 'cloud');
+    assert.equal(util.NODE_IMAGES.alakazam, 'url("https://hub.test/node/alakazam/extensions/gen/varnish/local/a.png")');
+    assert.equal(storage.get(KEY), served);
+  });
+
+  test(`a fresh null ${field} cannot poison the next startup`, async () => {
+    storage.set(KEY, '{}');
+    served = JSON.stringify({ nodeAccents: { alakazam: 'orange' }, [field]: null });
+    assert.equal(await util.loadLocalConfig(), true);
+    assert.equal(util.nodeAccent('alakazam'), 'orange');
+    assert.deepEqual(field === 'nodeIcons' ? util.NODE_ICONS : util.NODE_IMAGES, {});
+    assert.equal(storage.get(KEY), served);
+    assert.equal(await util.loadLocalConfig(), false);
+    served = '{}';
+    assert.equal(await util.loadLocalConfig(), true);
+    assert.equal(util.nodeAccent('alakazam'), 'indigo');
+    assert.deepEqual(util.NODE_ICONS, {});
+    assert.deepEqual(util.NODE_IMAGES, {});
+  });
+}

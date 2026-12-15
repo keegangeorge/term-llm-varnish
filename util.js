@@ -44,10 +44,10 @@ function applyLocalConfig(cfg) {
   }
   if (!cfg || typeof cfg !== "object") return;
   if (typeof cfg.nodeAccents === "object") Object.assign(NODE_ACCENTS, cfg.nodeAccents);
-  if (typeof cfg.nodeIcons === "object") {
+  if (cfg.nodeIcons && typeof cfg.nodeIcons === "object") {
     for (const [key, glyph] of Object.entries(cfg.nodeIcons)) if (GLYPHS.includes(glyph)) NODE_ICONS[key] = glyph;
   }
-  if (typeof cfg.nodeImages === "object") {
+  if (cfg.nodeImages && typeof cfg.nodeImages === "object") {
     for (const [key, src] of Object.entries(cfg.nodeImages)) {
       if (typeof src !== "string") continue;
       // Same-origin files or inline images only: nothing is fetched from elsewhere.
