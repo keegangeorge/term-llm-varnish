@@ -776,10 +776,12 @@ function createAgentSection(root) {
     const icon = link.querySelector(".hub-agent-icon");
     if (!nameEl || !icon) return;
     const name = nameEl.textContent.trim();
-    if (icon.dataset.vnName === name) return;
     const id = link.closest(".hub-agent-row")?.dataset.reorderId;
     const image = NODE_IMAGES[id] ?? NODE_IMAGES[name];
     const kind = image ? "image" : NODE_ICONS[id] ?? NODE_ICONS[name] ?? KINDS.find(([re]) => re.test(name))?.[1] ?? "monogram";
+    // A fresh local.json can change the picture or glyph without renaming the agent.
+    if (icon.dataset.vnName === name && icon.dataset.vnKind === kind &&
+        (kind !== "image" || icon.style.getPropertyValue("--vn-glyph") === image)) return;
     icon.dataset.vnName = name;
     icon.dataset.vnKind = kind;
     icon.dataset.vnInitials = initials(name);
