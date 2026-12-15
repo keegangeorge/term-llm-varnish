@@ -64,6 +64,31 @@ export function composerText(root) {
   return root.querySelector(".composer .prompt")?.value ?? "";
 }
 
+/* ---------------------------------------------------------- clipboard */
+
+// Match the host's text-copy fallback on origins without Async Clipboard.
+// A denied Async Clipboard write must still fail, not bypass that denial.
+export async function copyMessageText(text, doc = document, nav = navigator) {
+  if (nav.clipboard?.writeText) return nav.clipboard.writeText(text);
+  const textarea = doc.createElement("textarea");
+  textarea.value = text;
+  textarea.readOnly = true;
+  textarea.setAttribute("aria-hidden", "true");
+  textarea.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;opacity:0";
+  const previous = doc.activeElement;
+  doc.body.append(textarea);
+  try {
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+    if (!doc.execCommand("copy")) throw new Error("Clipboard unavailable");
+  } finally {
+    textarea.value = "";
+    textarea.remove();
+    previous?.focus({ preventScroll: true });
+  }
+}
+
 /* ---------------------------------------------------------- thread */
 
 export function createThread(root) {
@@ -213,7 +238,7 @@ export function createThread(root) {
       const text = userMessageText(article);
       if (text === null) return;
       try {
-        await navigator.clipboard.writeText(text);
+        await copyMessageText(text);
         flash(copyBtn, true);
       } catch {
         flash(copyBtn, false);
