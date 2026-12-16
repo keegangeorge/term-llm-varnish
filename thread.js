@@ -195,7 +195,17 @@ export function createThread(root) {
     }
     // Older messages (or a busy composer): start a fresh message from it.
     const draft = composerText(root);
-    if (draft.trim() && !confirm("Replace your current draft with this message?")) return;
+    if (draft.trim()) {
+      const prompt = root.querySelector(".composer .prompt");
+      const selection = prompt && [prompt.selectionStart, prompt.selectionEnd, prompt.selectionDirection];
+      if (!confirm("Replace your current draft with this message?")) {
+        // Match starter cancellation: resume the unchanged draft even though
+        // native button activation moved focus before opening confirmation.
+        prompt?.focus({ preventScroll: true });
+        if (selection) prompt.setSelectionRange(...selection);
+        return;
+      }
+    }
     setComposerText(root, text);
   }
 

@@ -31,10 +31,20 @@ export async function checkEditHint(page) {
       const older = articles[0].querySelector('[aria-label="Edit message"]');
       const sample = (button, text) => {
         composer.value = text;
+        composer.focus();
+        composer.setSelectionRange(2, Math.min(8, text.length), 'backward');
+        const selection = [composer.selectionStart, composer.selectionEnd, composer.selectionDirection];
+        // Programmatic click alone would not model native button activation.
+        button.focus();
         button.dispatchEvent(new Event('pointerenter'));
         const count = dialogs.length;
         button.click();
-        return { title: button.title, dialogs: dialogs.slice(count), value: composer.value };
+        return {
+          title: button.title, dialogs: dialogs.slice(count), value: composer.value,
+          focused: document.activeElement === composer,
+          selection: [composer.selectionStart, composer.selectionEnd, composer.selectionDirection],
+          originalSelection: selection,
+        };
       };
       const empty = sample(last, '');
       const draft = sample(last, 'Keep this unsent draft');
@@ -64,6 +74,8 @@ export async function checkEditHint(page) {
     assert.equal(result[name].title, fresh, `${name}: no false undo promise`);
     assert.deepEqual(result[name].dialogs, ['Replace your current draft with this message?']);
     assert.equal(result[name].value, draft, `${name}: cancellation preserves text`);
+    assert.equal(result[name].focused, true, `${name}: cancellation resumes draft focus`);
+    assert.deepEqual(result[name].selection, result[name].originalSelection, `${name}: cancellation preserves backward selection`);
   }
   assert.equal(result.oldEmpty.title, fresh);
   assert.deepEqual(result.oldEmpty.dialogs, []);
