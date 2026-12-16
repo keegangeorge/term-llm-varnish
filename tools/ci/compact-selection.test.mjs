@@ -9,7 +9,7 @@ const source = fs.readFileSync(new URL('../../composer.js', import.meta.url), 'u
 const start = source.indexOf('  async function compactNow() {');
 const end = source.indexOf('\n  // Compaction cannot start', start);
 assert(start >= 0 && end > start, 'Compact handler must be present');
-function fixture(value, selection, sendState = 'enabled') {
+function fixture(value, selection, sendState = 'enabled', attachmentBlocked = false) {
   let text = value;
   const textarea = {
     selectionStart: selection[0], selectionEnd: selection[1], selectionDirection: selection[2],
@@ -33,7 +33,12 @@ function fixture(value, selection, sendState = 'enabled') {
   };
   const compact = { disabled: false };
   const context = vm.createContext({
-    root: { querySelector: selector => selector === '#sendBtn' ? send : textarea },
+    root: { querySelector: selector => {
+      if (selector === '#sendBtn') return send;
+      if (selector === '.composer .prompt') return textarea;
+      if (selector.includes('#attachmentsStrip')) return attachmentBlocked ? {} : null;
+      return null;
+    } },
     compact, compacting: false,
     setPrompt: (ta, text) => { ta.value = text; },
     nextFrame: () => Promise.resolve(), render() {},
@@ -70,3 +75,20 @@ for (const state of ['missing', 'disabled', 'live']) {
     assert.equal(f.compact.disabled, false);
   });
 }
+
+test('A stale Compact activation leaves a blocked attachment draft untouched', async () => {
+  const selection = [6, 10, 'backward'];
+  const f = fixture('alpha beta gamma', selection, 'disabled', true);
+  let writes = 0;
+  const descriptor = Object.getOwnPropertyDescriptor(f.textarea, 'value');
+  Object.defineProperty(f.textarea, 'value', {
+    get: descriptor.get,
+    set(value) { writes++; descriptor.set.call(this, value); },
+  });
+  await f.run();
+  assert.equal(writes, 0, 'Do not transiently replace the draft before returning');
+  assert.equal(f.textarea.value, 'alpha beta gamma');
+  assert.deepEqual([f.textarea.selectionStart, f.textarea.selectionEnd, f.textarea.selectionDirection], selection);
+  assert.deepEqual(f.sent, []);
+  assert.equal(f.compact.disabled, false);
+});

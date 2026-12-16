@@ -100,7 +100,7 @@ function createContextRing(root, api) {
   // whatever the user had typed. Attachments are never touched.
   async function compactNow() {
     const ta = root.querySelector(".composer .prompt");
-    if (!ta || compacting) return;
+    if (!ta || compacting || attachmentBlocksCompact()) return;
     compacting = true;
     compact.disabled = true;
     const draft = ta.value;
@@ -122,10 +122,15 @@ function createContextRing(root, api) {
     }
   }
 
+  function attachmentBlocksCompact() {
+    // Native Send is disabled for preparing and errored attachments.
+    return !!root.querySelector(".composer #attachmentsStrip .att-status, .composer #attachmentsStrip .att-error");
+  }
+
   // Compaction cannot start while a reply runs or another compaction is
   // in progress (the app ignores it), so only offer it when it will work.
   function canCompact() {
-    return !root.querySelector("#stopBtn") && !root.querySelector(".composer .compaction-status");
+    return !root.querySelector("#stopBtn") && !root.querySelector(".composer .compaction-status") && !attachmentBlocksCompact();
   }
 
   function render() {
