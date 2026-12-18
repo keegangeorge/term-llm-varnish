@@ -1540,6 +1540,7 @@ html[data-vn-scheme="light"] .vn-swatch { --sw: var(--sw-light); }
 
   .message:hover .message-meta,
   .message:hover .turn-action-panel,
+  .message:focus-within .message-meta,
   .message:focus-within .turn-action-panel,
   .message:last-of-type .turn-action-panel,
   .message:last-of-type .message-meta { opacity: 1; }
