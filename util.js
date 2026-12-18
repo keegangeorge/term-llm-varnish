@@ -223,6 +223,14 @@ export function el(tag, attrs = {}, children = []) {
   return node;
 }
 
+// Keep the host's separately rendered speed badge in the compact runtime label.
+// Older hosts already include speed in the model text and have no badge.
+export function runtimeModelLabel(trigger) {
+  const model = trigger.querySelector(".chip-label")?.textContent.trim() || "Auto";
+  const speed = trigger.querySelector(".runtime-speed-badge")?.textContent.trim() || "";
+  return { model, label: speed ? `${model} · ${speed}` : model };
+}
+
 // The host uses either a separate Stop button or a combined Send/Stop control.
 export function isRunning(root) {
   return Boolean(root.querySelector(".composer .stop-btn.visible, .composer #sendBtn.stop"));

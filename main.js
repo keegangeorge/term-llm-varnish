@@ -7,7 +7,7 @@
 
 import {
   KEYS, ACCENTS, NODE_ID, html, reducedMotion, read, write, nodeAccent,
-  setApiPrefix, loadLocalConfig, NODE_ICONS, NODE_IMAGES, currentProviderSync, loadProviders, providerTypeSync,
+  runtimeModelLabel, setApiPrefix, loadLocalConfig, NODE_ICONS, NODE_IMAGES, currentProviderSync, loadProviders, providerTypeSync,
 } from "./util.js";
 import { logoKey, logoSvg } from "./logos.js";
 import { createThread } from "./thread.js";
@@ -445,14 +445,14 @@ function createComposerBar(root) {
     html.setAttribute("data-vn-composer-bar", "");
     html.setAttribute("data-vn-runtime-anchor", "");
 
-    const model = trigger.querySelector(".chip-label")?.textContent.trim() || "Auto";
+    const { model, label } = runtimeModelLabel(trigger);
     const level = trigger.getAttribute("data-effort-level") || "auto";
     const effort = EFFORT[level] ?? { label: level, bars: 2 };
     const disabled = trigger.disabled || trigger.getAttribute("aria-disabled") === "true";
     const expanded = trigger.getAttribute("aria-expanded") || "false";
 
     const modelLabel = chip.querySelector(".vn-chip-model-label");
-    if (modelLabel.textContent !== model) modelLabel.textContent = model;
+    if (modelLabel.textContent !== label) modelLabel.textContent = label;
     // Provider silhouette (falls back to the sparkle for unknown models).
     const logo = logoKey(model, currentProviderSync()?.type ?? "") ?? "sparkle";
     const mark = chip.querySelector(".vn-chip-mark");
@@ -466,7 +466,7 @@ function createComposerBar(root) {
     chip.querySelectorAll(".vn-meter i").forEach((b, i) => b.classList.toggle("on", i < effort.bars));
 
     // Flash when the runtime actually changes (not on first render).
-    const key = `${model}|${level}`;
+    const key = `${label}|${level}`;
     if (lastKey && key !== lastKey && !reducedMotion.matches) {
       chip.removeAttribute("data-vn-changed");
       void chip.offsetWidth;
@@ -478,7 +478,7 @@ function createComposerBar(root) {
 
     decoratePopover(model);
 
-    chip.setAttribute("aria-label", `Model ${model}, effort ${effort.label}. Change model and effort`);
+    chip.setAttribute("aria-label", `Model ${label}, effort ${effort.label}. Change model and effort`);
     chip.title = disabled ? "Locked while a reply is running" : "Model and effort";
     chip.disabled = disabled;
     if (chip.getAttribute("aria-expanded") !== expanded) chip.setAttribute("aria-expanded", expanded);
