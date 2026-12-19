@@ -1469,6 +1469,46 @@ html[data-vn-scheme="light"] .vn-swatch { --sw: var(--sw-light); }
 .vn-switch-row:active .vn-switch span { width: 19px; }
 .vn-switch-row[aria-checked="true"]:active .vn-switch span { transform: translateX(11px); }
 
+/* Forced colors removes shadows and remaps fills. Keep control boundaries and
+ * selected states visible; color samples alone retain their meaningful hues. */
+@media (forced-colors: active) {
+  .vn-segment-thumb { display: none; }
+
+  .vn-segment button { border: 1px solid ButtonText; }
+  .vn-segment button[aria-checked="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+
+  .vn-swatch {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+
+  .vn-swatch[aria-checked="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px Canvas;
+  }
+
+  .vn-swatch[aria-checked="true"]::after {
+    background: CanvasText;
+    border: 1px solid Canvas;
+  }
+
+  .vn-segment button[aria-checked="true"]:focus-visible,
+  .vn-swatch:focus-visible {
+    outline: 3px double Highlight;
+    outline-offset: 3px;
+  }
+
+  .vn-switch { border: 1px solid ButtonText; }
+  .vn-switch span {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+}
+
 /* --------------------------------------------------------------- thread */
 
 .chat-scroll {
