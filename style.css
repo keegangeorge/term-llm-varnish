@@ -1538,6 +1538,7 @@ html[data-vn-scheme="light"] .vn-swatch { --sw: var(--sw-light); }
     transition: opacity var(--vn-med) ease;
   }
 
+  .message .message-meta:has(.interrupt-badge),
   .message:hover .message-meta,
   .message:hover .turn-action-panel,
   .message:focus-within .turn-action-panel,
