@@ -21,6 +21,8 @@ export async function checkAppearanceForcedColors(page) {
           return s.outlineStyle === 'double' && parseFloat(s.outlineWidth) >= 3;
         }), 'Selected radio retains a distinct keyboard focus indicator');
       }
+      const toggle = picker.locator('[data-toolbar]');
+      await toggle.focus();
       const controls = await picker.evaluate(el => {
         const css = e => getComputedStyle(e);
         const radios = [...el.querySelectorAll('.vn-segment button')];
@@ -29,17 +31,17 @@ export async function checkAppearanceForcedColors(page) {
         return {
           forced: matchMedia('(forced-colors: active)').matches,
           boundaries: radios.every(e => parseFloat(css(e).borderTopWidth) >= 1),
-          selected: [...el.querySelectorAll('[role="radio"][aria-checked="true"]')].every(e => parseFloat(css(e).outlineWidth) >= 2),
+          selected: [...el.querySelectorAll('[role="radio"][aria-checked="true"]')].every(e => css(e).outlineStyle === 'solid' && parseFloat(css(e).outlineWidth) >= 2),
+          unselected: [...el.querySelectorAll('[role="radio"][aria-checked="false"]')].every(e => css(e).outlineStyle === 'none'),
           samples: new Set(swatches.map(e => css(e).backgroundColor)).size,
           sampleBorders: swatches.every(e => parseFloat(css(e).borderTopWidth) >= 1),
           trackBorder: parseFloat(css(track).borderTopWidth),
           knobContrast: css(track).backgroundColor !== css(knob).backgroundColor,
         };
       });
-      assert(controls.forced && controls.boundaries && controls.selected);
+      assert(controls.forced && controls.boundaries && controls.selected && controls.unselected);
       assert(controls.samples >= 5 && controls.sampleBorders);
       assert(controls.trackBorder >= 1 && controls.knobContrast);
-      const toggle = picker.locator('[data-toolbar]');
       const before = await toggle.getAttribute('aria-checked');
       await toggle.focus();
       await page.keyboard.press('Space');
