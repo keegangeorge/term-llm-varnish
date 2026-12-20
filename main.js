@@ -993,7 +993,7 @@ export async function activate(api) {
   const floating = createFloatingComposer(root);
   const exits = createExitAnimations();
   const agents = createAgentSection(root);
-  const thread = createThread(root);
+  const thread = createThread(root, { transcript: api.transcript });
   const extras = createComposerExtras(root, api);
   const palette = createPalette(root, { theme, thread, toggleAgentDock: agents.toggleDock });
   const notifier = createTabNotifier(root);

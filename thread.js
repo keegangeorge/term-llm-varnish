@@ -66,7 +66,7 @@ export function composerText(root) {
 
 /* ---------------------------------------------------------- thread */
 
-export function createThread(root) {
+export function createThread(root, { transcript } = {}) {
   let defaultWrap = read(KEYS.codeWrap, "0") === "1";
 
   /* --- code blocks --------------------------------------------------- */
@@ -288,7 +288,11 @@ export function createThread(root) {
       jump.addEventListener("click", () => {
         jump.removeAttribute("data-new");
         updateJump();
-        scroller?.scrollTo({ top: scroller.scrollHeight, behavior: reducedMotion.matches ? "auto" : "smooth" });
+        if (typeof transcript?.returnToLatest === "function") {
+          transcript.returnToLatest();
+        } else {
+          scroller?.scrollTo({ top: scroller.scrollHeight, behavior: reducedMotion.matches ? "auto" : "smooth" });
+        }
       });
     }
     if (nextMain !== main || jump.parentElement !== nextMain) {
