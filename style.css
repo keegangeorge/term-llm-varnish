@@ -614,13 +614,15 @@ a {
 
 .session-group[data-vn-collapsed] h3[data-vn-toggle] .vn-count { opacity: 0.75; }
 
-.session-group > .session-row {
+.session-group > .session-row,
+.session-group > .pinned-session-list > .session-row {
   transition: max-height var(--vn-slow) var(--vn-ease),
     opacity var(--vn-med) ease, transform var(--vn-slow) var(--vn-ease),
     margin var(--vn-slow) var(--vn-ease);
 }
 
-.session-group[data-vn-collapsed] > .session-row {
+.session-group[data-vn-collapsed] > .session-row,
+.session-group[data-vn-collapsed] > .pinned-session-list > .session-row {
   max-height: 0;
   opacity: 0;
   overflow: hidden;
@@ -4148,7 +4150,8 @@ input[type="radio"] { accent-color: var(--vn-accent); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .session-group[data-vn-collapsed] > .session-row { transform: none; }
+  .session-group[data-vn-collapsed] > .session-row,
+  .session-group[data-vn-collapsed] > .pinned-session-list > .session-row { transform: none; }
   .hub-agent-attention,
   .streaming-indicator::before,
   .shell-status-running .shell-status-dot { animation: none; }

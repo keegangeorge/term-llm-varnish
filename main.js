@@ -650,7 +650,11 @@ function createCollapsibleGroups(root) {
     collapsed = new Set();
   }
 
-  const rowsOf = (section) => section.querySelectorAll(":scope > .session-row");
+  // Pinned chats live inside the host's reorder-list wrapper. Keep this
+  // scoped to its immediate rows so native project/date groups stay untouched.
+  const rowsOf = (section) => section.querySelectorAll(
+    ":scope > .session-row, :scope > .pinned-session-list > .session-row",
+  );
 
   function labelOf(h3) {
     const clone = h3.cloneNode(true);
