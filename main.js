@@ -544,7 +544,14 @@ function createFloatingComposer(root) {
 
   function measure() {
     if (!main || !composer) return;
+    const scroller = main.querySelector(":scope > .chat-scroll");
+    // Measure before changing the padding: a taller draft must not cover the
+    // latest reply, but readers who scrolled away keep their position.
+    const atBottom = scroller
+      ? scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 8
+      : false;
     main.style.setProperty("--vn-composer-h", `${Math.ceil(composer.offsetHeight)}px`);
+    if (scroller && atBottom) scroller.scrollTop = scroller.scrollHeight;
   }
 
   function sync() {
