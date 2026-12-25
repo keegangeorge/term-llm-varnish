@@ -420,17 +420,31 @@ function createComposerBar(root) {
     loadProviders().then(() => sync());
   }
 
-  function openRuntime() {
-    const trigger = headerTrigger();
-    if (!trigger || trigger.disabled) return;
+  function positionRuntime() {
+    if (!chip?.isConnected) return;
     const box = chip.closest(".composer-box") || chip;
     const chipRect = chip.getBoundingClientRect();
     const boxRect = box.getBoundingClientRect();
-    const left = Math.max(8, Math.min(window.innerWidth - 320, chipRect.left - 4));
+    const pop = root.querySelector(".chip-popover-runtime[open]");
+    const width = pop?.getBoundingClientRect().width || 320;
+    const left = Math.max(8, Math.min(window.innerWidth - width - 8, chipRect.left - 4));
     html.style.setProperty("--vn-pop-left", `${Math.round(left)}px`);
     html.style.setProperty("--vn-pop-bottom", `${Math.round(window.innerHeight - boxRect.top + 8)}px`);
+  }
+
+  function openRuntime() {
+    const trigger = headerTrigger();
+    if (!trigger || trigger.disabled) return;
+    positionRuntime();
     trigger.click();
   }
+
+  function onResize() {
+    // Only the native open dialog owns the anchor, not an exit-animation clone.
+    if (root.querySelector(".chip-popover-runtime[open]")) positionRuntime();
+  }
+
+  window.addEventListener("resize", onResize);
 
   function sync() {
     const box = root.querySelector(".composer .composer-box");
@@ -526,6 +540,7 @@ function createComposerBar(root) {
   return {
     sync,
     dispose() {
+      window.removeEventListener("resize", onResize);
       bar?.remove();
       html.removeAttribute("data-vn-composer-bar");
       html.removeAttribute("data-vn-runtime-anchor");
