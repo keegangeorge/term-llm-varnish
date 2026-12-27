@@ -322,6 +322,8 @@ function createThemePicker(theme, mount) {
     });
     // Arrow keys select within each radio group; Tab visits only its checked radio.
     popover.addEventListener("keydown", (event) => {
+      // Modified arrows belong to browser/platform shortcuts, not radio selection.
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
       if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
       const group = event.target.closest('[role="radiogroup"]');
       if (!group) return;
