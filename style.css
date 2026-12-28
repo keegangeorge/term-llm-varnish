@@ -3702,6 +3702,10 @@ select optgroup {
 /* Forced colors removes the translucent selection fill. Keep selection and
    matched text visible without opting out of the user's system palette. */
 @media (forced-colors: active) {
+  .vn-code-wrap[aria-pressed="true"] {
+    border: 2px solid Highlight;
+  }
+
   .vn-pal-item[aria-selected="true"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
