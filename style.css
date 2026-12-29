@@ -2761,7 +2761,10 @@ select optgroup {
     background-color var(--vn-fast) ease;
 }
 
-.vn-jump[data-show] {
+/* Keep a keyboard user's control visible until they move focus away, even
+   after scrolling to the latest message removes it from the tab order. */
+.vn-jump[data-show],
+.vn-jump:focus-visible {
   opacity: 1;
   pointer-events: auto;
   transform: translate(-50%, 0);
