@@ -33,7 +33,10 @@ export async function checkJumpFocus(page) {
       await prompt.evaluate((e) => e.setSelectionRange(2, 7));
       await scroll.evaluate((e) => { e.scrollTop = 0; e.dispatchEvent(new Event('scroll')); });
       await page.keyboard.press('Tab');
-      await page.waitForFunction(() => document.activeElement?.matches('#jump-focus-fixture .vn-jump'));
+      await page.waitForFunction(() => {
+        const e = document.querySelector('#jump-focus-fixture .vn-jump');
+        return document.activeElement === e && getComputedStyle(e).opacity === '1';
+      });
       assert.deepEqual(await snapshot(), { focused: true, focusVisible: true, opacity: '1', shown: true, tabIndex: 0 });
       await page.keyboard.press(key);
       await page.waitForFunction(() => {
