@@ -8,6 +8,9 @@ export async function checkInertToast(page) {
     region.id = 'inert-toast-fixture';
     region.className = 'toast-region';
     region.innerHTML = '<div class="toast toast-success" role="status"><span class="toast-icon">✓</span><span class="toast-message">Local cache cleared</span><button type="button" class="toast-close" aria-label="Dismiss fixture notification">×</button></div>';
+    // Freeze this synthetic fixture's entry animation before comparing geometry.
+    // The paired actual-host probe separately covers native motion.
+    region.querySelector('.toast').style.animation = 'none';
     region.querySelector('button').addEventListener('click', () => { region.dataset.dismissed = 'true'; });
     document.body.append(region);
   });
