@@ -2475,8 +2475,9 @@ select optgroup {
 
 /* --- code block header ------------------------------------------- */
 
-.markdown-body pre[data-vn-code] { padding-top: 0; }
-.markdown-body pre[data-vn-code] > code { padding-top: 0.75rem; }
+/* Scroll the code, not its header or the app-owned Copy button. */
+.markdown-body pre[data-vn-code] { padding-top: 0; overflow: hidden; }
+.markdown-body pre[data-vn-code] > code { padding-top: 0.75rem; overflow-x: auto; }
 
 .vn-code-head {
   position: sticky;
