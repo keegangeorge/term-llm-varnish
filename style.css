@@ -2294,6 +2294,16 @@ select optgroup {
 
 .widget-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-strong); }
 
+/* Modal ownership keeps notifications inert; retain readable visual feedback. */
+.toast-region[inert] {
+  z-index: calc(var(--z-sheet, 1001) + 1);
+}
+
+/* Reserve the native control's space without advertising an inert action. */
+.toast-region[inert] .toast-close {
+  visibility: hidden;
+}
+
 .toast {
   background: var(--vn-glass-strong);
   border: 1px solid var(--vn-glass-border);
