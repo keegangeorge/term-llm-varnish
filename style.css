@@ -1708,6 +1708,9 @@ html[data-vn-scheme="light"] .vn-swatch { --sw: var(--sw-light); }
 
 .tool-group-toggle:hover { background: transparent; color: var(--text); }
 
+/* Keep the native keyboard outline inside the card's clipped border. */
+.tool-group-toggle:focus-visible { outline-offset: -3px; }
+
 .tool-group-summary { font-weight: 500; }
 
 .tool-group-details { border-top: 1px solid var(--border); }
