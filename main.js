@@ -925,7 +925,8 @@ function createAgentSection(root) {
   };
   const onOut = (event) => {
     const link = dockLinkFrom(event.target);
-    if (link && !link.contains(event.relatedTarget)) hideTip();
+    // Keyboard focus owns the name too; leaving hover must not remove it.
+    if (link && !link.contains(event.relatedTarget) && !link.contains(document.activeElement)) hideTip();
   };
   const onFocusIn = (event) => {
     const link = dockLinkFrom(event.target);
