@@ -74,3 +74,31 @@ test('internal pointer movement does not dismiss and disposal removes listeners'
   assert(f.tip().hasAttribute('data-open'));
   f.controller.dispose(); assert(!f.tip().hasAttribute('data-open'));
 });
+
+test('refreshes unchanged agent names when the configured portrait changes or disappears', () => {
+  const images = { demo: 'url("old.png")' };
+  const context = vm.createContext({ NODE_IMAGES: images, NODE_ICONS: {}, KINDS: [] });
+  const start = source.indexOf('  function initials(name)');
+  const end = source.indexOf('  function ensureToggle(section)');
+  vm.runInContext(source.slice(start, end), context);
+  let glyph;
+  const icon = { dataset: {}, style: {
+    getPropertyValue: () => glyph,
+    setProperty: (_, value) => { glyph = value; },
+    removeProperty: () => { glyph = undefined; },
+  } };
+  const link = {
+    closest: () => ({ dataset: { reorderId: 'demo' } }),
+    querySelector: selector => selector === '.hub-agent-name' ? { textContent: 'Demo' } : icon,
+  };
+  context.decorate(link);
+  assert.equal(glyph, images.demo);
+  images.demo = 'url("new.png")';
+  context.decorate(link);
+  assert.equal(glyph, images.demo);
+  delete images.demo;
+  context.NODE_ICONS.demo = 'box';
+  context.decorate(link);
+  assert.equal(icon.dataset.vnKind, 'box');
+  assert.equal(glyph, undefined);
+});
