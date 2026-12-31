@@ -1590,6 +1590,8 @@ html[data-vn-scheme="light"] .vn-swatch { --sw: var(--sw-light); }
 .markdown-body ol { padding-left: 1.35rem; margin: 0.5em 0 0.7em; }
 .markdown-body li { margin: 0.2em 0; padding-left: 0.15rem; }
 .markdown-body li::marker { color: var(--vn-text-subtle); }
+/* Ordered markers carry sequence information, so keep them as readable as text. */
+.markdown-body ol > li::marker { color: var(--text); }
 
 .markdown-body hr {
   border: 0;
