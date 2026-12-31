@@ -66,7 +66,7 @@ export function composerText(root) {
 
 /* ---------------------------------------------------------- thread */
 
-export function createThread(root) {
+export function createThread(root, transcript) {
   let defaultWrap = read(KEYS.codeWrap, "0") === "1";
 
   /* --- code blocks --------------------------------------------------- */
@@ -249,7 +249,8 @@ export function createThread(root) {
 
   function updateJump() {
     if (!jump || !scroller) return;
-    const away = distanceFromBottom() > 480;
+    // An isolated earlier-turn view can be at its own bottom, not the live tail.
+    const away = distanceFromBottom() > 480 || !!scroller.querySelector(":scope > .scroll-to-bottom");
     if (!away) jump.removeAttribute("data-new");
     const label = jump.querySelector(".vn-jump-label");
     const text = jump.hasAttribute("data-new") ? "New messages" : "Latest";
@@ -285,10 +286,15 @@ export function createThread(root) {
         el("span", { class: "vn-jump-icon", html: SVG.down }),
         el("span", { class: "vn-jump-label", text: "Latest" }),
       ]);
-      jump.addEventListener("click", () => {
+      jump.addEventListener("click", (event) => {
         jump.removeAttribute("data-new");
         updateJump();
-        scroller?.scrollTo({ top: scroller.scrollHeight, behavior: reducedMotion.matches ? "auto" : "smooth" });
+        if (transcript?.returnToLatest) {
+          transcript.returnToLatest();
+          if (event.detail === 0) root.querySelector(".composer .prompt")?.focus({ preventScroll: true });
+        } else {
+          scroller?.scrollTo({ top: scroller.scrollHeight, behavior: reducedMotion.matches ? "auto" : "smooth" });
+        }
       });
     }
     if (nextMain !== main || jump.parentElement !== nextMain) {

@@ -131,7 +131,9 @@
   --header-action-height: 32px;
   --header-action-radius: 10px;
   --header-action-bg-hover: var(--bg-accent);
-  --header-action-bg-active: var(--surface-3);
+  --header-action-bg-active: var(--vn-accent-soft);
+  --header-action-border-active: color-mix(in srgb, var(--vn-accent) 25%, transparent);
+  --header-action-text: var(--text-muted);
 
   /* Motion. --vn-spring overshoots ~2%, Apple-style. */
   --vn-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1201,7 +1203,7 @@ a {
   }
 }
 
-.chip-popover-project { border-radius: 16px; }
+dialog.chip-popover-project { border-radius: 16px; }
 /* Line the heading up with the item icons below it. */
 .chip-popover-project .runtime-popover-header {
   margin-bottom: 0.35rem;
@@ -1216,9 +1218,24 @@ a {
     transform var(--vn-med) var(--vn-spring);
 }
 
+/* Keep progress and active controls in the node accent. Completion, errors
+ * and diff counts still carry their own status colours. */
+.main-header .header-action:is(:hover, :focus-visible) { color: var(--text); }
+.main-header .activity-trigger[data-state="active"],
+.main-header .plan-toggle:not(.complete),
+.main-header .vn-theme-btn { color: var(--vn-accent); }
+.main-header .plan-toggle-progress-fill { fill: currentColor; }
+.main-header .diff-toggle-file-count { color: inherit; }
+.main-header .header-controls-row :is(.header-action, .vn-theme-btn):is(.active, [aria-expanded="true"]) {
+  border-color: var(--header-action-border-active);
+  background: var(--vn-accent-soft);
+  color: var(--vn-accent);
+}
+:root[data-vn-scheme="light"] .diff-toggle-stat-add { color: #15803d; }
+
 .model-chip-primary .chip-label { font-weight: 550; font-size: 0.75rem; }
 
-/* The model picker moves into the composer (main.js). Keep the original in
+/* Legacy hosts: move the picker into the composer (main.js). Keep the original in
  * the DOM so the app's own popover logic keeps working. */
 :root[data-vn-composer-bar] .header-stats .model-picker {
   position: absolute;
@@ -1232,6 +1249,7 @@ a {
 /* Theme button injected into the header controls. */
 .vn-theme-btn {
   position: relative;
+  order: 1;
   width: var(--header-action-height);
   height: var(--header-action-height);
   display: inline-grid;
@@ -1834,7 +1852,7 @@ html[data-vn-scheme="light"] .vn-swatch { --sw: var(--sw-light); }
   caret-color: var(--vn-accent);
 }
 
-.prompt::placeholder { color: var(--vn-text-subtle); }
+.prompt::placeholder { color: var(--text-muted); }
 
 .composer-icon-btn {
   width: var(--vn-ctl);
@@ -1903,6 +1921,37 @@ html[data-vn-scheme="light"] .vn-swatch { --sw: var(--sw-light); }
 }
 
 .attachment-chip { border-radius: 12px; background: var(--bg-accent); }
+
+/* On current hosts the native action row holds the runtime button, then
+ * Varnish's context controls, then the host's Stop, voice and send buttons. */
+.composer-box > .composer-actions:has(.composer-runtime) {
+  grid-column: 2 / -1;
+  justify-self: stretch;
+  padding-inline-start: 6px;
+}
+.composer-actions > .vn-composer-bar {
+  order: -1;
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0;
+}
+.composer-actions > .context-meter { order: -3; }
+.composer-actions > .composer-runtime { order: -2; }
+.composer-runtime .vn-chip-mark { order: -1; }
+.composer-runtime .chip-label { max-width: 20ch; }
+.composer-runtime .chip-label:not(.stats-muted) {
+  color: var(--text);
+  font-weight: 550;
+}
+.composer-runtime .vn-meter { order: 1; flex: none; }
+.composer-runtime .composer-runtime-effort { order: 2; text-transform: capitalize; }
+.composer-runtime .speed-bolts { order: 3; }
+.composer-runtime .vn-chip-caret { order: 4; }
+.composer-runtime:not(:has(.composer-runtime-effort)) .vn-meter { display: none; }
+.composer-runtime.vn-chip:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px var(--vn-accent), var(--vn-ring);
+}
 
 /* Composer toolbar (main.js): model + effort chips. */
 .vn-composer-bar {
@@ -2036,7 +2085,7 @@ html[data-vn-scheme="light"] .vn-swatch { --sw: var(--sw-light); }
 /* Menus sit on text, so they stay near-opaque. (The composer's own
  * backdrop-filter makes it a backdrop root: blur inside it can't see the
  * page, so a translucent menu there reads as transparent.) */
-.chip-popover,
+dialog.chip-popover:where(:not(:has(.runtime-panel))),
 .session-menu,
 .composer-add-menu,
 [role="menu"] {
@@ -2073,10 +2122,40 @@ html[data-vn-scheme="light"] .vn-swatch { --sw: var(--sw-light); }
 
 .composer-add-menu-icon svg { width: 1rem; height: 1rem; }
 
-.chip-popover-runtime { border-radius: 20px; padding: 0.9rem; min-width: 300px; }
+/* The new dialog is only a positioning wrapper. Leave its width, overflow
+ * and placement to the host so the side menu fits on either side. */
+:root[data-vn-runtime-anchor] .chip-popover-runtime { border-radius: 20px; padding: 0.9rem; min-width: 300px; }
+/* Scaling the dialog while the host measures it can shift a submenu off
+ * screen or leave the menu overlapping its trigger. Fade without scaling. */
+@media (prefers-reduced-motion: no-preference) {
+  .chip-popover.chip-popover-runtime[open]:has(.runtime-panel) { animation: vn-fade-in 150ms ease; }
+}
+.chip-popover-runtime:has(.runtime-panel) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.chip-popover-runtime .runtime-panel,
+dialog.chip-popover.context-popover,
+.session-preview[role] {
+  background: var(--vn-elevated);
+  border-color: var(--vn-glass-border);
+  border-radius: 18px;
+  box-shadow: var(--vn-glass-shadow), var(--vn-glass-edge);
+}
+.runtime-panel .runtime-row { border-radius: 11px; }
+.runtime-panel .runtime-row[aria-checked="true"] {
+  background: var(--vn-accent-soft);
+  font-weight: 550;
+}
+.runtime-panel button.runtime-row:focus-visible { box-shadow: inset 0 0 0 2px var(--vn-accent); }
+.runtime-panel .effort-slider::before { background: color-mix(in srgb, var(--vn-accent) 35%, transparent); }
+.runtime-panel .effort-slider::after { background: var(--vn-accent); }
+.runtime-panel .effort-slider:has(input:focus-visible) { box-shadow: var(--vn-ring); }
+.runtime-panel .effort-value { color: var(--text); font-weight: 550; }
+.runtime-panel .runtime-manage { background: var(--vn-elevated); }
 
-.runtime-popover-title { font-size: 0.875rem; font-weight: 600; }
-.runtime-popover-hint { font-size: 0.75rem; }
+.chip-popover .runtime-popover-title { font-size: 0.875rem; font-weight: 600; }
+.chip-popover .runtime-popover-hint { font-size: 0.75rem; }
 .runtime-popover-label {
   font-size: 0.6875rem;
   font-weight: 550;
@@ -2733,6 +2812,9 @@ select optgroup {
 
 /* --- jump to latest ------------------------------------------------------- */
 
+/* Only replace the host jump control once our own is visible. */
+.main:has(> .vn-jump[data-show]) > .chat-scroll > .scroll-to-bottom { display: none; }
+
 .vn-jump {
   position: absolute;
   left: 50%;
@@ -2903,7 +2985,7 @@ select optgroup {
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--vn-text-subtle);
+  color: var(--text-muted);
   font: inherit;
   font-size: 0.6875rem;
   font-weight: 550;
@@ -3007,7 +3089,7 @@ select optgroup {
 /* The ring sits before other toolbar controls. On narrow screens, use the
  * whole toolbar as the tooltip's containing block so its text stays on screen. */
 @media (max-width: 480px) {
-  .vn-composer-bar { position: relative; }
+  .composer-box > .vn-composer-bar { position: relative; }
   .vn-context { position: static; }
   .vn-context-tip {
     right: 8px;
@@ -3027,9 +3109,9 @@ select optgroup {
 
 /* --- context card ----------------------------------------------------- */
 
-/* The app's header meter duplicates the ring, so it stays in the DOM (it
- * owns the card) but out of sight, like the header model picker. */
-:root[data-vn-composer-bar] .main-header .context-meter {
+/* Never hide the host meter unless a visible ring can open its card. */
+.main:has(.vn-context:not([hidden])) .main-header .context-meter,
+.composer-actions:has(.vn-context:not([hidden])) .context-meter {
   position: absolute;
   visibility: hidden;
   pointer-events: none;
@@ -3058,20 +3140,23 @@ select optgroup {
 .context-meter[data-tone="calm"] { --context-tone-text: var(--vn-text-subtle); }
 
 :root[data-vn-composer-bar] .chip-popover.context-popover {
-  inset: auto var(--vn-ctx-right, 24px) var(--vn-ctx-bottom, 96px) auto !important;
+  /* Reserve room for the 480px card even above a tall draft. On short
+   * screens allow it to cover the draft rather than clipping its heading. */
+  --vn-card-bottom: min(var(--vn-ctx-bottom, 96px), max(8px, var(--app-height, 100vh) - 488px));
+  inset: auto min(var(--vn-ctx-right, 24px), 100vw - 328px) var(--vn-card-bottom) auto !important;
   transform-origin: bottom right;
 }
 
 .chip-popover.context-popover { border-radius: 20px; padding: 0.9rem; }
-.context-ring-label { font-size: 17px; font-weight: 650; }
-.context-ring-track { stroke: var(--border-strong); }
-.context-popover-figures { font-size: 0.8125rem; }
-.context-popover-figures dd { font-weight: 600; }
-.context-bar { height: 6px; background: var(--bg-accent); }
-.context-bar-scale { font-size: 0.6875rem; }
-.context-bar-scale-mark { font-weight: 550; }
-.context-popover-note { font-size: 0.75rem; }
-.context-popover-actions .btn {
+.context-popover .context-ring-label { font-size: 17px; font-weight: 650; }
+.context-popover .context-ring-track { stroke: var(--border-strong); }
+.context-popover .context-popover-figures { font-size: 0.8125rem; }
+.context-popover .context-popover-figures dd { font-weight: 600; }
+.context-popover .context-bar { height: 6px; background: var(--bg-accent); }
+.context-popover .context-bar-scale { font-size: 0.6875rem; }
+.context-popover .context-bar-scale-mark { font-weight: 550; }
+.context-popover .context-popover-note { font-size: 0.75rem; }
+.context-popover .context-popover-actions .btn {
   border-radius: 999px;
   padding: 0.42rem 0.8rem;
   font-size: 0.78rem;
@@ -3085,7 +3170,8 @@ select optgroup {
  * Stop needs the room). Icons, meters and the ring always stay; the full
  * text remains in each control's tooltip and accessible name. */
 @container vn-composer (width < 560px) {
-  .vn-chip-effort-label { display: none; }
+  .vn-chip-effort-label,
+  .composer-runtime-effort { display: none; }
 }
 
 @container vn-composer (width < 470px) {
@@ -3096,13 +3182,18 @@ select optgroup {
 }
 
 @container vn-composer (width < 420px) {
+  .composer-actions:has(#stopBtn, .vn-compact:not([hidden])) .composer-runtime .chip-label,
   .composer-box:has(#stopBtn, .vn-compact:not([hidden])) .vn-chip-model-label,
   .composer-box:has(#stopBtn, .vn-compact:not([hidden])) .vn-chip-sep { display: none; }
 }
 
 @container vn-composer (width < 340px) {
+  .composer-actions:has(.live-launch-btn) .composer-runtime .chip-label,
   .vn-chip-model-label,
   .vn-chip-sep { display: none; }
+  .composer-box > .composer-actions:has(.composer-runtime) { gap: 2px; padding-inline-start: 2px; }
+  .composer-runtime.vn-chip { gap: 4px; padding-inline: 7px; }
+  .composer-runtime .vn-chip-caret { display: none; }
 }
 
 /* --- runtime popover marks -------------------------------------------- */
@@ -3832,7 +3923,7 @@ input[type="radio"] { accent-color: var(--vn-accent); }
 }
 
 /* Slash menu */
-.slash-command-menu {
+.composer .slash-command-menu {
   padding: 5px;
   border: 1px solid var(--vn-glass-border);
   border-radius: 16px;
@@ -3840,21 +3931,21 @@ input[type="radio"] { accent-color: var(--vn-accent); }
   box-shadow: var(--vn-glass-shadow), var(--vn-glass-edge);
 }
 
-.slash-command-option { border-radius: 10px; padding: 0.5rem 0.7rem; }
-.slash-command-option:hover,
-.slash-command-option.selected { background: var(--vn-accent-soft); }
-.slash-command-name { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; color: var(--text); }
-.slash-command-option.selected .slash-command-name { color: var(--vn-accent); }
+.composer .slash-command-option { border-radius: 10px; padding: 0.5rem 0.7rem; }
+.composer .slash-command-option:hover,
+.composer .slash-command-option.selected { background: var(--vn-accent-soft); }
+.composer .slash-command-name { font-family: var(--font-mono); font-size: 0.8125rem; font-weight: 600; color: var(--text); }
+.composer .slash-command-option.selected .slash-command-name { color: var(--vn-accent); }
 
 /* Argument menus (e.g. thinking levels): pill badges, accent for "current". */
-.slash-command-badge { border-color: var(--border); font-size: 0.6875rem; font-weight: 550; }
-.slash-command-badge.current {
+.composer .slash-command-badge { border-color: var(--border); font-size: 0.6875rem; font-weight: 550; }
+.composer .slash-command-badge.current {
   border-color: color-mix(in srgb, var(--vn-accent) 40%, transparent);
   background: color-mix(in srgb, var(--vn-accent) 12%, transparent);
   color: var(--text);
 }
-.slash-command-footer { border-top-color: var(--border); color: var(--vn-text-subtle); font-size: 0.72rem; }
-.slash-command-description { font-size: 0.78rem; color: var(--text-muted); }
+.composer .slash-command-footer { border-top-color: var(--border); color: var(--text-muted); font-size: 0.72rem; }
+.composer .slash-command-description { font-size: 0.78rem; color: var(--text-muted); }
 
 @media (prefers-reduced-motion: no-preference) {
   .slash-command-menu { animation: vn-pop-up 240ms var(--vn-spring) both; transform-origin: bottom center; }
@@ -3881,7 +3972,12 @@ input[type="radio"] { accent-color: var(--vn-accent); }
 .plan-surface { background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: var(--vn-glass-blur); backdrop-filter: var(--vn-glass-blur); }
 .plan-panel { border-left-color: var(--border); }
 .plan-progress-track { border-radius: 999px; background: var(--bg-accent); overflow: hidden; }
-.plan-progress-track > span { background: var(--vn-accent); border-radius: inherit; }
+.plan-surface .plan-progress-track > span { background: var(--vn-accent); border-radius: inherit; }
+.current-plan-step.current-plan-step-in_progress {
+  --accent-amber: var(--vn-accent);
+  --state-active-bg: var(--vn-accent-soft);
+  --state-active-border: color-mix(in srgb, var(--vn-accent) 35%, transparent);
+}
 .current-plan-step-in-progress .current-plan-step-marker,
 .current-plan-step-in .current-plan-step-marker { color: var(--vn-accent); }
 .current-plan-step-completed .current-plan-step-marker { color: var(--accent-green); }
@@ -4159,6 +4255,14 @@ input[type="radio"] { accent-color: var(--vn-accent); }
 
 /* --------------------------------------------------------------- mobile */
 
+@media (width <= 767px), (hover: none), (pointer: coarse) {
+  .composer-box { --vn-ctl: 40px; }
+  .composer-runtime.vn-chip { min-width: var(--vn-ctl); }
+  .main-header :is(.vn-theme-btn, .icon-btn.diff-toggle) { min-width: 44px; min-height: 44px; }
+  .vn-theme-btn::after { right: 11px; bottom: 11px; }
+  .composer-actions :is(.vn-context, .vn-compact) { min-width: var(--vn-ctl); justify-content: center; }
+}
+
 @media (width <= 767px) {
   .messages { gap: 0.8rem; }
   .messages > .message.user:not(:first-child) { margin-top: 0.75rem; }
@@ -4180,7 +4284,7 @@ input[type="radio"] { accent-color: var(--vn-accent); }
   .composer { padding-inline: calc(0.5rem + var(--safe-left)) calc(0.5rem + var(--safe-right)); }
   .main[data-vn-float] > .composer { padding-bottom: max(0.5rem, var(--safe-bottom)); }
 
-  .composer-box { --vn-ctl: 40px; border-radius: 26px; padding: 4px 6px 6px; }
+  .composer-box { border-radius: 26px; padding: 4px 6px 6px; }
   .prompt { font-size: 16px; padding: 10px 10px 4px; }
 
   .composer-icon-btn,
@@ -4245,6 +4349,8 @@ input[type="radio"] { accent-color: var(--vn-accent); }
   :root[data-vn-composer-bar] .chip-popover.context-popover {
     inset: auto 0.5rem max(0.5rem, env(safe-area-inset-bottom, 0.5rem)) 0.5rem !important;
   }
+
+  :root[data-vn-composer-bar] .chip-popover.context-popover { width: auto; max-width: none; }
 
   :root[data-vn-runtime-anchor] .chip-popover-runtime {
     /* Native dialog sizing can exceed the space between the sheet gutters. */

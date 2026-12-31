@@ -34,7 +34,7 @@ function fixture(value, selection, sendState = 'enabled') {
   const compact = { disabled: false };
   const context = vm.createContext({
     root: { querySelector: selector => selector === '#sendBtn' ? send : textarea },
-    compact, compacting: false,
+    compact, compacting: false, canCompact: () => sendState !== 'running',
     setPrompt: (ta, text) => { ta.value = text; },
     nextFrame: () => Promise.resolve(), render() {},
   });
@@ -59,7 +59,7 @@ for (const [name, value, selection] of [
     assert.equal(f.compact.disabled, false);
   });
 }
-for (const state of ['missing', 'disabled', 'live']) {
+for (const state of ['missing', 'disabled', 'live', 'running']) {
   test(`Compact keeps draft and selection when send is ${state}`, async () => {
     const selection = [6, 10, 'backward'];
     const f = fixture('alpha beta gamma', selection, state);
