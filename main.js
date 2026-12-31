@@ -344,7 +344,7 @@ function createThemePicker(theme, mount) {
 
   function ensureButton(root) {
     const row = root.querySelector(".main-header .header-controls-row");
-    if (!row || row.querySelector(":scope > .vn-theme-btn")) return;
+    if (!row || row.getAttribute("aria-busy") === "true" || row.querySelector(":scope > .vn-theme-btn")) return;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "vn-theme-btn";
@@ -390,38 +390,61 @@ function createThemePicker(theme, mount) {
 
 /* ----------------------------------------------------- composer toolbar */
 
-function createComposerBar(root) {
-  let bar = null;
+const runtimeTrigger = (root) => root.querySelector(".composer-actions .composer-runtime") ||
+  root.querySelector(".header-stats .model-chip-primary .chip-trigger");
+
+function createComposerBar(root, api) {
+  const bar = document.createElement("div");
+  bar.className = "vn-composer-bar";
+  let mountedTrigger = null;
   let chip = null;
   let lastKey = "";
   let flashTimer = 0;
+  let disposed = false;
 
-  const headerTrigger = () =>
-    root.querySelector(".header-stats .model-chip-primary .chip-trigger");
+  // Current hosts own the button, label, effort and speed badge. Decorate it
+  // in place so focus, keyboard shortcuts and picker positioning stay native.
+  // Only older hosts need a proxy for the trigger up in the header.
+  function mount(trigger, box, native) {
+    mountedTrigger = trigger;
+    const mark = '<span class="vn-chip-mark" aria-hidden="true"></span>';
+    const meter = '<span class="vn-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>';
+    if (native) {
+      chip = trigger;
+      chip.insertAdjacentHTML("beforeend", mark + meter + ICONS.caret);
+      chip.after(bar);
+    } else {
+      chip = document.createElement("button");
+      chip.type = "button";
+      chip.setAttribute("aria-haspopup", "dialog");
+      chip.innerHTML = mark + '<span class="vn-chip-label vn-chip-model-label"></span>' +
+        '<span class="vn-chip-sep" aria-hidden="true"></span>' + meter +
+        '<span class="vn-chip-label vn-chip-effort-label"></span>' + ICONS.caret;
+      chip.addEventListener("click", openRuntime);
+      bar.prepend(chip);
+      box.append(bar);
+    }
+    html.setAttribute("data-vn-composer-bar", "");
+    html.toggleAttribute("data-vn-runtime-anchor", !native);
+    loadProviders().then(() => { if (!disposed) sync(); });
+  }
 
-  function build() {
-    bar = document.createElement("div");
-    bar.className = "vn-composer-bar";
-
-    // One chip for the one popover: "✦ opus · ▂▄▆ High ⌄".
-    chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "vn-chip vn-chip-runtime";
-    chip.setAttribute("aria-haspopup", "dialog");
-    chip.innerHTML =
-      `<span class="vn-chip-mark" aria-hidden="true">${ICONS.sparkle}</span>` +
-      '<span class="vn-chip-label vn-chip-model-label"></span>' +
-      '<span class="vn-chip-sep" aria-hidden="true"></span>' +
-      '<span class="vn-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
-      `<span class="vn-chip-label vn-chip-effort-label"></span>${ICONS.caret}`;
-    chip.addEventListener("click", openRuntime);
-    bar.append(chip);
-    // Provider list is fetched once; re-sync so the mark can use it.
-    loadProviders().then(() => sync());
+  function unmount() {
+    clearTimeout(flashTimer);
+    if (chip && chip === mountedTrigger) {
+      chip.querySelectorAll(".vn-chip-mark, .vn-meter, .vn-chip-caret").forEach((node) => node.remove());
+      chip.classList.remove("vn-chip", "vn-chip-runtime");
+      chip.removeAttribute("data-vn-changed");
+    } else chip?.remove();
+    chip = null;
+    mountedTrigger = null;
+    bar.remove();
+    html.removeAttribute("data-vn-composer-bar");
+    html.removeAttribute("data-vn-runtime-anchor");
   }
 
   function openRuntime() {
-    const trigger = headerTrigger();
+    const trigger = runtimeTrigger(root);
     if (!trigger || trigger.disabled) return;
     const box = chip.closest(".composer-box") || chip;
     const chipRect = chip.getBoundingClientRect();
@@ -434,35 +457,27 @@ function createComposerBar(root) {
 
   function sync() {
     const box = root.querySelector(".composer .composer-box");
-    const trigger = headerTrigger();
-    if (!box || !trigger) {
-      bar?.remove();
-      html.removeAttribute("data-vn-composer-bar");
-      return;
+    const trigger = runtimeTrigger(root);
+    const native = trigger?.matches(".composer-runtime");
+    if (chip && (trigger !== mountedTrigger || !box?.contains(bar))) {
+      unmount();
     }
-    if (!bar) build();
-    if (bar.parentElement !== box) box.append(bar);
-    html.setAttribute("data-vn-composer-bar", "");
-    html.setAttribute("data-vn-runtime-anchor", "");
+    if (!box || !trigger) return;
+    if (!chip) mount(trigger, box, native);
+    if (!chip.classList.contains("vn-chip-runtime")) chip.classList.add("vn-chip", "vn-chip-runtime");
 
     const model = trigger.querySelector(".chip-label")?.textContent.trim() || "Auto";
-    const level = trigger.getAttribute("data-effort-level") || "auto";
+    const level = (native ? trigger.querySelector(".composer-runtime-effort")?.textContent.trim()
+      : trigger.getAttribute("data-effort-level")) || "auto";
     const effort = EFFORT[level] ?? { label: level, bars: 2 };
-    const disabled = trigger.disabled || trigger.getAttribute("aria-disabled") === "true";
-    const expanded = trigger.getAttribute("aria-expanded") || "false";
-
-    const modelLabel = chip.querySelector(".vn-chip-model-label");
-    if (modelLabel.textContent !== model) modelLabel.textContent = model;
-    // Provider silhouette (falls back to the sparkle for unknown models).
-    const logo = logoKey(model, currentProviderSync()?.type ?? "") ?? "sparkle";
+    const runtime = native && api.runtime?.current?.();
+    const provider = runtime ? providerTypeSync(runtime.provider) : currentProviderSync()?.type;
+    const logo = logoKey(model, provider) ?? "sparkle";
     const mark = chip.querySelector(".vn-chip-mark");
     if (mark.dataset.logo !== logo) {
       mark.dataset.logo = logo;
       mark.innerHTML = logo === "sparkle" ? ICONS.sparkle : logoSvg(logo);
     }
-    const effortLabel = chip.querySelector(".vn-chip-effort-label");
-    const effortText = level === "auto" ? "Auto effort" : effort.label;
-    if (effortLabel.textContent !== effortText) effortLabel.textContent = effortText;
     chip.querySelectorAll(".vn-meter i").forEach((b, i) => b.classList.toggle("on", i < effort.bars));
 
     // Flash when the runtime actually changes (not on first render).
@@ -476,6 +491,14 @@ function createComposerBar(root) {
     }
     lastKey = key;
 
+    if (native) return;
+    const modelLabel = chip.querySelector(".vn-chip-model-label");
+    if (modelLabel.textContent !== model) modelLabel.textContent = model;
+    const effortLabel = chip.querySelector(".vn-chip-effort-label");
+    const effortText = level === "auto" ? "Auto effort" : effort.label;
+    if (effortLabel.textContent !== effortText) effortLabel.textContent = effortText;
+    const disabled = trigger.disabled || trigger.getAttribute("aria-disabled") === "true";
+    const expanded = trigger.getAttribute("aria-expanded") || "false";
     decoratePopover(model);
 
     chip.setAttribute("aria-label", `Model ${model}, effort ${effort.label}. Change model and effort`);
@@ -526,9 +549,8 @@ function createComposerBar(root) {
   return {
     sync,
     dispose() {
-      bar?.remove();
-      html.removeAttribute("data-vn-composer-bar");
-      html.removeAttribute("data-vn-runtime-anchor");
+      disposed = true;
+      unmount();
     },
   };
 }
@@ -776,10 +798,13 @@ function createAgentSection(root) {
     const icon = link.querySelector(".hub-agent-icon");
     if (!nameEl || !icon) return;
     const name = nameEl.textContent.trim();
-    if (icon.dataset.vnName === name) return;
     const id = link.closest(".hub-agent-row")?.dataset.reorderId;
     const image = NODE_IMAGES[id] ?? NODE_IMAGES[name];
     const kind = image ? "image" : NODE_ICONS[id] ?? NODE_ICONS[name] ?? KINDS.find(([re]) => re.test(name))?.[1] ?? "monogram";
+    // A cached local.json paints first. The fresh one can change the glyph
+    // or replace a missing portrait without changing the agent's name.
+    if (icon.dataset.vnName === name && icon.dataset.vnKind === kind &&
+        (!image || icon.style.getPropertyValue("--vn-glyph") === image)) return;
     icon.dataset.vnName = name;
     icon.dataset.vnKind = kind;
     icon.dataset.vnInitials = initials(name);
@@ -990,11 +1015,11 @@ export async function activate(api) {
   const theme = createTheme();
   const picker = createThemePicker(theme, mount);
   const groups = createCollapsibleGroups(root);
-  const bar = createComposerBar(root);
+  const bar = createComposerBar(root, api);
   const floating = createFloatingComposer(root);
   const exits = createExitAnimations();
   const agents = createAgentSection(root);
-  const thread = createThread(root);
+  const thread = createThread(root, api.transcript);
   const extras = createComposerExtras(root, api);
   const palette = createPalette(root, { theme, thread, toggleAgentDock: agents.toggleDock });
   const notifier = createTabNotifier(root);
@@ -1059,7 +1084,7 @@ export async function activate(api) {
   const attrObserver = new MutationObserver(() => bar.sync());
   let watchedTrigger = null;
   const watchTrigger = () => {
-    const t = root.querySelector(".header-stats .model-chip-primary .chip-trigger");
+    const t = runtimeTrigger(root);
     if (t === watchedTrigger) return;
     attrObserver.disconnect();
     watchedTrigger = t;

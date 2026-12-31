@@ -46,7 +46,7 @@ function fixture(initial = { usedTokens: 12000, inputLimit: 100000 }) {
       },
     },
     el: (_tag, attributes) => attributes.class === 'vn-context' ? ring : compact,
-    formatTokens: String,
+    formatTokens: String, isRunning: () => false,
   });
   vm.runInContext(source, context);
   const renderer = context.createContextRing(root, api);
