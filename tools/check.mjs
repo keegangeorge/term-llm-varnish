@@ -93,7 +93,7 @@ const APP_HOOKS = [
   "#root", "#appShell", ".sidebar", ".sidebar-search-input", ".sidebar-search-wrap",
   "#newChatBtn", "#settingsBtn", ".session-group", ".session-row .session-btn",
   ".session-title", ".session-meta", "main.main", ".main-header", ".header-controls-row",
-  ".header-stats .model-chip-primary .chip-trigger", ".chat-scroll", "#messages",
+  ".composer-actions .composer-runtime, .header-stats .model-chip-primary .chip-trigger", ".chat-scroll", "#messages",
   ".composer", ".composer-box", ".composer .prompt", "#attachBtn", ".composer-actions",
   "#sendBtn", "link[rel=icon]", "meta[name=theme-color]",
 ];
@@ -101,7 +101,7 @@ const APP_HOOKS = [
 // cannot verify that hook without sending a message, which this check avoids.
 const OWN_UI = [
   "html[data-vn-scheme]", "html[data-vn-accent]", "html[data-vn-type]",
-  ".vn-composer-bar .vn-chip-runtime", ".vn-theme-btn", ".vn-search-kbd", ".vn-jump",
+  ".composer .vn-chip-runtime", ".vn-theme-btn", ".vn-search-kbd", ".vn-jump",
 ];
 // Thread hooks only exist when there is a conversation; checked if present.
 const THREAD_HOOKS = [
