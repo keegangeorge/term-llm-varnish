@@ -15,6 +15,33 @@ const SVG = {
   down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
 };
 
+const recentCards = new WeakMap();
+
+// Keep cards for unchanged native rows connected so metadata refreshes do not
+// discard keyboard focus. Sidebar titles alone do not identify rendered content.
+function syncRecentCards(list, rows) {
+  const previous = recentCards.get(list) || [];
+  const next = rows.map((source) => {
+    let entry = previous.find((item) => item.source === source);
+    if (!entry) {
+      const title = el("span", { class: "vn-recent-title" });
+      const meta = el("span", { class: "vn-recent-meta" });
+      const card = el("button", { type: "button", class: "vn-recent" }, [title, meta]);
+      card.addEventListener("click", () => source.click());
+      entry = { source, card, title, meta };
+    }
+    const title = source.querySelector(".session-title")?.textContent.trim() ?? "";
+    const meta = source.querySelector(".session-meta")?.textContent.trim() ?? "";
+    if (entry.title.textContent !== title) entry.title.textContent = title;
+    if (entry.meta.textContent !== meta) entry.meta.textContent = meta;
+    return entry;
+  });
+  if (next.length !== previous.length || next.some((entry, index) => entry !== previous[index])) {
+    list.replaceChildren(...next.map((entry) => entry.card));
+  }
+  recentCards.set(list, next);
+}
+
 const LANG_ALIASES = {
   js: "javascript", ts: "typescript", rb: "ruby", py: "python", sh: "shell",
   bash: "bash", zsh: "zsh", yml: "yaml", md: "markdown", text: "text",
@@ -80,7 +107,7 @@ export function composerText(root) {
 
 /* ---------------------------------------------------------- thread */
 
-export function createThread(root) {
+export function createThread(root, transcript) {
   let defaultWrap = read(KEYS.codeWrap, "0") === "1";
 
   /* --- code blocks --------------------------------------------------- */
@@ -263,7 +290,8 @@ export function createThread(root) {
 
   function updateJump() {
     if (!jump || !scroller) return;
-    const away = distanceFromBottom() > 480;
+    // An isolated earlier-turn view can be at its own bottom, not the live tail.
+    const away = distanceFromBottom() > 480 || !!scroller.querySelector(":scope > .scroll-to-bottom");
     if (!away) jump.removeAttribute("data-new");
     const label = jump.querySelector(".vn-jump-label");
     const text = jump.hasAttribute("data-new") ? "New messages" : "Latest";
@@ -299,10 +327,15 @@ export function createThread(root) {
         el("span", { class: "vn-jump-icon", html: SVG.down }),
         el("span", { class: "vn-jump-label", text: "Latest" }),
       ]);
-      jump.addEventListener("click", () => {
+      jump.addEventListener("click", (event) => {
         jump.removeAttribute("data-new");
         updateJump();
-        scroller?.scrollTo({ top: scroller.scrollHeight, behavior: reducedMotion.matches ? "auto" : "smooth" });
+        if (transcript?.returnToLatest) {
+          transcript.returnToLatest();
+          if (event.detail === 0) root.querySelector(".composer .prompt")?.focus({ preventScroll: true });
+        } else {
+          scroller?.scrollTo({ top: scroller.scrollHeight, behavior: reducedMotion.matches ? "auto" : "smooth" });
+        }
       });
     }
     if (nextMain !== main || jump.parentElement !== nextMain) {
@@ -374,21 +407,7 @@ export function createThread(root) {
       .filter((b) => !/^0 messages\b/.test(b.querySelector(".session-meta")?.textContent.trim() ?? ""))
       .slice(0, 4);
     const list = extras.querySelector(".vn-recents");
-    const key = rows.map((b) => b.getAttribute("title") || "").join("|");
-    if (list.dataset.key === key) return;
-    list.dataset.key = key;
-    list.replaceChildren(
-      ...rows.map((btn) => {
-        const title = btn.querySelector(".session-title")?.textContent.trim() ?? "";
-        const meta = btn.querySelector(".session-meta")?.textContent.trim() ?? "";
-        const card = el("button", { type: "button", class: "vn-recent" }, [
-          el("span", { class: "vn-recent-title", text: title }),
-          el("span", { class: "vn-recent-meta", text: meta }),
-        ]);
-        card.addEventListener("click", () => btn.click());
-        return card;
-      }),
-    );
+    syncRecentCards(list, rows);
     extras.querySelector(".vn-recents-wrap").hidden = rows.length === 0;
   }
 
