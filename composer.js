@@ -1,7 +1,7 @@
 // Composer extras: a context-usage ring and Claude Code-style "ultrathink"
 // rainbow highlighting (only when the provider is claude-bin).
 
-import { el, formatTokens, currentProviderSync, loadProviders } from "./util.js";
+import { el, formatTokens, isRunning, currentProviderSync, loadProviders } from "./util.js";
 
 const ULTRA = /\bultrathink\b/gi;
 
@@ -41,6 +41,10 @@ function createContextRing(root, api) {
     // (Compact now, Session stats). Without that card, a tap pins the tip.
     ring.addEventListener("click", openCard);
     ring.addEventListener("blur", () => ring.removeAttribute("data-pinned"));
+    ring.addEventListener("focus", resetTip);
+    ring.addEventListener("pointerenter", resetTip);
+    // Hover details must also dismiss when keyboard focus is elsewhere.
+    document.addEventListener("keydown", dismissTip);
 
     // Near the limit: one click runs the app's own /compact command.
     compact = el("button", {
@@ -54,12 +58,28 @@ function createContextRing(root, api) {
     compact.addEventListener("click", compactNow);
   }
 
-  // The app's header meter owns the card. Varnish hides that meter while the
-  // composer bar is up (style.css) and anchors the card above this ring.
-  const headerMeter = () => root.querySelector(".main-header .context-meter");
+  // The host meter owns the card. Older hosts mount it in the header.
+  const contextMeter = () => root.querySelector(".composer-actions .context-meter, .main-header .context-meter");
+
+  function resetTip() {
+    ring.removeAttribute("data-tip-dismissed");
+  }
+
+  function dismissTip(event) {
+    if (event.key !== "Escape" || event.isComposing || event.defaultPrevented ||
+        !ring?.isConnected || ring.hidden || ring.hasAttribute("data-tip-dismissed") ||
+        contextMeter()?.getAttribute("aria-expanded") === "true" ||
+        !ring.matches(":hover, :focus-visible, [data-pinned]")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    ring.removeAttribute("data-pinned");
+    // Focus/hover still match after Escape; suppress until a new interaction.
+    ring.setAttribute("data-tip-dismissed", "");
+  }
 
   function openCard() {
-    const meter = headerMeter();
+    resetTip();
+    const meter = contextMeter();
     if (!meter || !document.documentElement.hasAttribute("data-vn-composer-bar")) {
       ring.toggleAttribute("data-pinned");
       return;
@@ -83,13 +103,17 @@ function createContextRing(root, api) {
     compacting = true;
     compact.disabled = true;
     const draft = ta.value;
+    const selection = [ta.selectionStart, ta.selectionEnd, ta.selectionDirection];
     try {
       setPrompt(ta, "/compact");
       await nextFrame();
       const send = root.querySelector("#sendBtn");
-      if (send && !send.disabled && !send.classList.contains("live")) send.click();
+      if (send && !send.disabled && !send.classList.contains("live") && canCompact()) send.click();
       await nextFrame();
-      if (ta.value !== draft) setPrompt(ta, draft);
+      if (ta.value !== draft) {
+        setPrompt(ta, draft);
+        ta.setSelectionRange(...selection);
+      }
     } finally {
       compacting = false;
       compact.disabled = false;
@@ -100,7 +124,7 @@ function createContextRing(root, api) {
   // Compaction cannot start while a reply runs or another compaction is
   // in progress (the app ignores it), so only offer it when it will work.
   function canCompact() {
-    return !root.querySelector("#stopBtn") && !root.querySelector(".composer .compaction-status");
+    return !isRunning(root) && !root.querySelector(".composer .compaction-status");
   }
 
   function render() {
@@ -127,7 +151,7 @@ function createContextRing(root, api) {
     const warmAt = Math.min(limit * 0.7, hotAt * (0.7 / 0.9));
     const level = pct == null ? "unknown" : used >= hotAt ? "critical" : used >= warmAt ? "warn" : "ok";
     ring.dataset.level = level;
-    const meter = headerMeter();
+    const meter = contextMeter();
     const expanded = meter?.getAttribute("aria-expanded") === "true" ? "true" : "false";
     if (meter) ring.setAttribute("aria-haspopup", "dialog");
     else ring.removeAttribute("aria-haspopup");
@@ -142,7 +166,8 @@ function createContextRing(root, api) {
     const fill = ring.querySelector(".vn-context-fill");
     fill.setAttribute("stroke-dashoffset", String(pct == null ? C : C * (1 - pct / 100)));
     const label = pct == null ? formatTokens(used) : `${Math.round(pct)}%`;
-    ring.querySelector(".vn-context-label").textContent = label;
+    const labelNode = ring.querySelector(".vn-context-label");
+    if (labelNode.textContent !== label) labelNode.textContent = label;
 
     const lines = [
       pct == null
@@ -155,7 +180,11 @@ function createContextRing(root, api) {
     const offerCompact = level === "critical" && (compacting || canCompact());
     compact.hidden = !offerCompact;
     if (level === "critical") lines.push(offerCompact ? "Near the limit" : "Near the limit: consider /compact");
-    ring.querySelector(".vn-context-tip").textContent = lines.join(" · ");
+    // The body observer schedules a whole-UI pass for child-list changes.
+    // Replacing identical text nodes here would keep that pass running at idle.
+    const tip = ring.querySelector(".vn-context-tip");
+    const tipText = lines.join(" · ");
+    if (tip.textContent !== tipText) tip.textContent = tipText;
     ring.setAttribute("aria-label", `Context usage: ${lines.join(", ")}`);
   }
 
@@ -168,6 +197,7 @@ function createContextRing(root, api) {
     sync: render,
     dispose() {
       if (typeof off === "function") off();
+      document.removeEventListener("keydown", dismissTip);
       ring?.remove();
       compact?.remove();
     },
