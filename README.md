@@ -56,7 +56,19 @@ Varnish combines frosted surfaces, soft accent lighting, Geist typography, and a
 
 ## Install
 
-Requires a running term-llm web UI with extension support. Tested with **term-llm 0.9.93** in Chromium. Other versions and browsers may work, but are not guaranteed.
+Run this on the machine that serves your term-llm web UI, as the same user:
+
+```bash
+term-llm extensions install keegangeorge/term-llm-varnish
+```
+
+Review the prompts. The static check flags `util.js` for reading the web UI's sign-in token: Varnish uses it to call the same server's authenticated API for things like provider metadata, and sends it nowhere else. In **Settings → Extensions**, select **Rescan files** if needed, enable **Varnish**, then **Save and reload UI**. Disable other full-UI themes to avoid conflicting styles.
+
+Requires term-llm with `extensions install` (0.9.148 works). Tested in Chromium; other browsers may work, but are not guaranteed. Varnish doesn't modify your term-llm binary, provider settings, approval policy or conversations. For a multi-node Hub, install and enable it on each node where you want the theme.
+
+### From a checkout
+
+To run unreleased changes or your own edits, install from a clone instead:
 
 ```bash
 git clone https://github.com/keegangeorge/term-llm-varnish.git
@@ -64,25 +76,9 @@ cd term-llm-varnish
 ./install.sh
 ```
 
-In the term-llm web UI, open **Settings → Extensions**, reload the extensions list if necessary, enable **Varnish**, and refresh the page. Disable other full-UI themes to avoid conflicting styles.
+The installer copies the runtime into `~/.config/term-llm/extensions/varnish` (or `$TERM_LLM_EXTENSIONS_DIR/varnish`). It copies rather than symlinks because the extension loader doesn't discover symlinked directories. `./install.sh --enable` also enables Varnish on the first local `term-llm serve` process started with `--token`, keeping your other enabled extensions. If you run several servers, use the Settings flow instead so you pick the right one. The helper needs Bash, curl, Python 3 and a Unix-style process listing.
 
-The installer copies the runtime into `~/.config/term-llm/extensions/varnish`. It does not modify your term-llm binary, provider settings, approval policy, or conversations. A copy is intentional: the tested extension loader does not discover symlinked extension directories.
-
-### Optional automatic enabling
-
-```bash
-./install.sh --enable
-```
-
-This discovers the first local `term-llm serve` process carrying `--token`, reloads extensions through its authenticated local API, and adds Varnish to its enabled list. It preserves other enabled extensions. If you run multiple servers, prefer the manual Settings flow so you choose the correct one. This helper requires Bash, curl, Python 3, and a Unix-style process listing.
-
-For a custom extension directory:
-
-```bash
-TERM_LLM_EXTENSIONS_DIR=/your/extensions ./install.sh
-```
-
-Install on the machine or container running the web server. For a multi-node Hub, install and enable it on each node where you want the theme.
+A checkout install shows up as `local` in `term-llm extensions`, so `extensions update` and `rollback` don't apply to it. To switch to the managed install, remove the installed `varnish` directory (keep a copy of `local.json` and `local/` if you have them) and run the install command above.
 
 ## Customize
 
@@ -94,13 +90,7 @@ Use the palette icon in the header to choose appearance, accent, text size, and 
 
 No personal node names or mappings are required. Everyone starts with Indigo unless a saved preference overrides it, and each agent's tile icon is guessed from its name (a laptop for names with "local" or "mac", a cloud for "cloud", and so on), falling back to its initials.
 
-To define your own Hub defaults:
-
-```bash
-cp local.example.json local.json
-```
-
-Edit `local.json` using your Hub's node IDs:
+To define your own Hub defaults, create `local.json` next to `extension.yaml` in the installed extension (usually `~/.config/term-llm/extensions/varnish/`). `local.example.json` is a starting point. With a checkout install, put it in the checkout instead and `install.sh` copies it. Use your Hub's node IDs:
 
 ```json
 {
@@ -121,24 +111,34 @@ Edit `local.json` using your Hub's node IDs:
 
 `nodeIcons` picks an agent's tile glyph, keyed by node ID or display name: `laptop`, `cloud`, `box`, `sparkle`, `home`, `server`, `core` (an arc-reactor style ring), or `monogram` for initials. The tile is also that agent's tab favicon.
 
-`nodeImages` puts a picture on an agent's tile instead, keyed the same way, and wins over `nodeIcons`. Put the images in a `local/` folder next to `local.json` (gitignored too; `install.sh` copies it) and give their paths, like `local/laptop.png`, or use a `data:image/...` URI. Nothing is loaded from other sites. Small square images with transparent backgrounds work best, and pixel art stays crisp. The picture is also that agent's tab favicon.
+`nodeImages` puts a picture on an agent's tile instead, keyed the same way, and wins over `nodeIcons`. Put the images in a `local/` folder next to `local.json` (gitignored too; `install.sh` copies it from a checkout) and give their paths, like `local/laptop.png`, or use a `data:image/...` URI. Nothing is loaded from other sites. Small square images with transparent backgrounds work best, and pixel art stays crisp. The picture is also that agent's tab favicon.
 
-Then run `./install.sh` again and reload extensions. Explicit browser accent choices take precedence. `local.json` is gitignored and is served to browsers as an extension asset, so **never put credentials or other secrets in it**. Updating without a source `local.json` preserves an existing installed copy.
+Then select **Rescan files** in Settings and reload the UI (from a checkout, run `./install.sh` first). Explicit browser accent choices take precedence. `local.json` is gitignored and is served to browsers as an extension asset, so **never put credentials or other secrets in it**.
 
 Preferences from the extension's earlier `hub-studio` name are copied automatically when no equivalent Varnish preference exists. Disable the old extension before enabling Varnish.
 
 ## Update or remove
 
-Update:
-
 ```bash
-git pull --ff-only
-./install.sh
+term-llm extensions update varnish
+term-llm extensions rollback varnish
+term-llm extensions remove varnish
 ```
 
-Reload extensions in Settings, then refresh the page.
+Updates are manual and show what changed before applying. Then select **Rescan files** in Settings and reload the UI.
 
-To return to the stock UI, disable Varnish in **Settings → Extensions** and refresh. You can then delete the installed `varnish` directory if desired. Browser preferences remain available for a later reinstall.
+**An update doesn't carry over `local.json` or `local/`.** Files that aren't part of the extension move to the rollback copy. Copy them somewhere safe before updating and put them back afterwards:
+
+```bash
+cd ~/.config/term-llm/extensions
+mkdir -p ~/varnish-local && cp -R varnish/local.json varnish/local ~/varnish-local/
+term-llm extensions update varnish
+cp -R ~/varnish-local/. varnish/
+```
+
+From a checkout, update with `git pull --ff-only && ./install.sh`; an existing installed `local.json` is kept if the checkout has none.
+
+To return to the stock UI, disable Varnish in **Settings → Extensions** and reload, or open a fresh tab with `?safe-mode=1` to bypass all extensions. Browser preferences stay put for a later reinstall.
 
 ## Privacy and compatibility
 

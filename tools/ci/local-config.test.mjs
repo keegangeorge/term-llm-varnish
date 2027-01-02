@@ -100,3 +100,23 @@ for (const field of ['nodeIcons', 'nodeImages']) {
     assert.deepEqual(util.NODE_IMAGES, {});
   });
 }
+
+test('an unavailable snapshot drops stale portraits only on this page', async () => {
+  const cached = JSON.stringify({
+    nodeImages: { node: 'local/old.png' }, nodeIcons: { node: 'home' }, nodeAccents: { node: 'blue' },
+  });
+  storage.set(KEY, cached);
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: false, status: 410 });
+  try {
+    const refresh = util.loadLocalConfig();
+    assert.ok(util.NODE_IMAGES.node);
+    assert.equal(await refresh, true);
+    assert.equal(util.NODE_IMAGES.node, undefined);
+    assert.equal(util.NODE_ICONS.node, 'home');
+    assert.equal(util.nodeAccent('node'), 'blue');
+    assert.equal(storage.get(KEY), cached);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
