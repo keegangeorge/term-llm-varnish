@@ -142,7 +142,7 @@ export function createPalette(root, { theme, thread, toggleAgentDock }) {
       ["Toggle sidebar", "", () => (root.querySelector("#sidebarPanelToggleBtn") || root.querySelector("#sidebarToggleBtn") || root.querySelector("#mobileMenuBtn"))?.click()],
       ["Toggle file changes panel", "", click("#diffToggleBtn")],
       ["Focus message box", "", () => root.querySelector(".composer .prompt")?.focus()],
-      ["Change model and effort", "", click(".vn-chip-runtime")],
+      ["Change model and effort", "", click(".composer-runtime, .vn-chip-runtime")],
       ["Toggle agents dock", "", () => toggleAgentDock?.()],
     ];
     for (const [title, hint, run] of actions) {
