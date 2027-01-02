@@ -75,9 +75,15 @@ export function loadLocalConfig() {
     let text = "";
     try {
       const res = await fetch(new URL("./local.json", import.meta.url), { credentials: "same-origin" });
-      // No local.json (the normal case): built-in defaults apply.
+      // Missing assets in term-llm's current extension snapshot return 410.
+      // Ignore stale image paths for this page, but keep the cache for other
+      // nodes: a generation change can also invalidate the entire snapshot.
       if (res.ok) text = await res.text();
-      else if (res.status !== 404) return false;
+      else if (res.status === 410) {
+        const images = Object.keys(NODE_IMAGES);
+        for (const key of images) delete NODE_IMAGES[key];
+        return images.length > 0;
+      } else if (res.status !== 404) return false;
     } catch {
       // Offline: keep the last known settings.
       return false;
